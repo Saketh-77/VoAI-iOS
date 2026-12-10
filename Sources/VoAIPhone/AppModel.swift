@@ -1,0 +1,411 @@
+// Connects the core to the phone: supplies the host functions, listens, and holds what the screens show.
+// It decides nothing about medicines; that is VoAI-core.
+import Observation
+import SwiftUI
+import VoAIKit
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// What the core's queue reads at once, without waiting for the main thread.
+private final class Shared: @unchecked Sendable {
+    private let lock = NSLock()
+    private var cloud = CloudState()
+    var cloudState: CloudState {
+        get { lock.withLock { cloud } }
+        set { lock.withLock { cloud = newValue } }
+    }
+}
+
+@MainActor @Observable
+public final class AppModel {
+    private static let quietSeconds = 120.0 // after this long unused, listening stops and the phone may lock (voice D2)
+
+    public private(set) var view: CoreView?
+    public private(set) var strings: [String: String] = [:]
+    /// Keys of the core's screen text to show above the screen.
+    public private(set) var notices: Set<String> = []
+    public private(set) var listening = false
+    /// Listening stopped after a quiet spell, until a tap.
+    public private(set) var resting = false
+    public private(set) var partial = ""
+    public private(set) var settings = AppSettings.load()
+    public let camera = Camera()
+
+    private let config = ServerConfig(info: Bundle.main.infoDictionary)
+    private let server: ServerClient
+    private let shared = Shared()
+    private let speaker = Speaker()
+    private let listener = Listener()
+    private let haptics = Haptics()
+    private var engine: CoreEngine?
+    private var status = ServerStatus.nothing
+    private var sound: Task<Void, Never>? // passes the microphone to the stream
+    private var lastHeard = Date()
+    private var cameraOn = false
+    private var opening = false // the microphone is being opened
+    private var active = false
+    private var logs: [Data] = []
+    private var canCall = false
+
+    @ObservationIgnored private lazy var link = SpeechLink(
+        open: { [unowned self] language in try? server.speechStream(language: language) },
+        heard: { [unowned self] in heard($0) },
+        changed: { [unowned self] in streamChanged($0) })
+
+    public init() {
+        server = ServerClient(config: config)
+        #if canImport(UIKit)
+        canCall = UIApplication.shared.canOpenURL(URL(string: "tel:108")!)
+        #endif
+        startSession()
+    }
+
+    /// A new core on the home screen, with nothing remembered.
+    private func startSession() {
+        do {
+            engine = try CoreEngine(ports: ports())
+        } catch {
+            engine = nil
+            notices.insert("loadFailed")
+        }
+        view = nil
+        strings = engine?.strings("en") ?? [:]
+    }
+
+    /// Runs while the app is on screen.
+    public func run() async {
+        guard engine != nil else { return }
+        async let watching: Void = watchServer(server) { status in Task { @MainActor in self.apply(status) } }
+        async let quiet: Void = holdScreenWhileUsed()
+        async let logging: Void = sendLogs()
+        _ = await (watching, quiet, logging)
+    }
+
+    // MARK: - coming and going
+
+    public func appear() async {
+        active = true
+        lastHeard = Date()
+        keepAwake(true)
+        Listener.prepareAudio()
+        cameraOn = await camera.start()
+        if cameraOn { notices.remove("cameraDenied") } else { warn("cameraDenied") }
+        if cameraOn, settings.torchAtStart { camera.setTorch(true) }
+        if settings.alwaysListening { await listen() }
+    }
+
+    /// The app has gone to the background: for the person it is closed, so the session ends.
+    public func disappear() {
+        active = false
+        engine?.end()
+        stopListening()
+        link.setLanguage("auto")
+        speaker.stop()
+        haptics.stop()
+        camera.stop()
+        cameraOn = false
+        partial = ""
+        resting = false
+        notices.formIntersection(["voiceUnavailable"])
+        startSession()
+        engine?.apply(status)
+    }
+
+    private func apply(_ status: ServerStatus) {
+        self.status = status
+        engine?.apply(status)
+        updateCloudState()
+        if status.voice {
+            notices.remove("voiceUnavailable")
+            if active, settings.alwaysListening, !listening, !resting { Task { await self.listen() } }
+        } else {
+            notices.insert("voiceUnavailable")
+        }
+    }
+
+    // MARK: - what the person does
+
+    /// A tap anywhere starts listening again.
+    public func wake() {
+        lastHeard = Date()
+        guard active, !listening else { return }
+        Task { await listen() }
+    }
+
+    /// A button that stands for something said.
+    public func command(_ words: String) {
+        lastHeard = Date()
+        if resting { wake() }
+        engine?.hear(Utterance(words))
+    }
+
+    public func microphone() {
+        if status.voice, !listening {
+            Task { await listen() }
+        } else if let question = strings["defaultQuestion"] {
+            engine?.hear(Utterance(question, sttLang: "\(view?.lang ?? "en")-IN"))
+        }
+    }
+
+    public func change(_ edit: (inout AppSettings) -> Void) {
+        var next = settings
+        edit(&next)
+        // Cloud help can be switched on only when the server has its key; the core says so otherwise.
+        if next.cloudHelp, !settings.cloudHelp, !status.cloud {
+            next.cloudHelp = false
+            engine?.allowCloud()
+        }
+        let listeningChanged = next.alwaysListening != settings.alwaysListening
+        settings = next
+        settings.save()
+        updateCloudState()
+        if listeningChanged { if settings.alwaysListening { wake() } else { stopListening() } }
+    }
+
+    public func hearSample() { engine?.say("settings.sample") }
+
+    public func call(_ number: String) {
+        #if canImport(UIKit)
+        if let url = URL(string: "tel:\(number)") { UIApplication.shared.open(url) }
+        #endif
+    }
+
+    // MARK: - listening
+
+    private func listen() async {
+        guard active, !listening, !opening, status.voice else { return }
+        opening = true
+        defer { opening = false }
+        guard await Listener.allowed() else { return warn("micDenied") }
+        notices.remove("micDenied")
+        // The cue ends, then silence, then the microphone: the motor would be heard.
+        if Haptics.supported, let pulses = engine?.pattern("listening_on") {
+            cue("listening_on")
+            try? await Task.sleep(for: .milliseconds(Int(pulses.reduce(120) { $0 + $1.ms + $1.pauseMs })))
+        }
+        let (pieces, microphone) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(10))
+        // The app may have been closed during the cue.
+        guard active, listener.start(audio: { microphone.yield($0) }) else { return }
+        // For a report of quiet replies: where the sound goes and how loud the phone is set.
+        record(["stage": "speech", "detail": Listener.output()])
+        let link = link
+        sound = Task { for await piece in pieces { await link.send(audio: piece) } }
+        link.listen()
+        listening = true
+        resting = false
+        lastHeard = Date()
+    }
+
+    private func stopListening() {
+        guard listening else { return }
+        listener.stop()
+        sound?.cancel()
+        link.stop()
+        listening = false
+        partial = ""
+        cue("listening_off")
+    }
+
+    /// The stream is reopened by itself; the screen only says when it will not come back at once.
+    private func streamChanged(_ state: SpeechLink.State) {
+        switch state {
+        case .listening:
+            notices.remove("voiceUnavailable")
+            record(["stage": "speech"])
+        case .unavailable(let code):
+            record(["stage": "speech", "outcome": "error", "code": code])
+            notices.insert("voiceUnavailable")
+            if ["key_not_set", "invalid_subscription_key"].contains(code) {
+                stopListening()
+                warn("voiceUnavailable")
+            }
+        }
+    }
+
+    private func heard(_ event: SpeechEvent) {
+        guard let engine, active else { return }
+        switch event {
+        case .partial(let text):
+            guard !engine.isEcho(text, of: speaker.audible) else { return }
+            if speaker.speaking { speaker.stop() } // the person is speaking: stop at once
+            haptics.stop()
+            partial = text
+            lastHeard = Date()
+        case .final(let text, let language, let probability):
+            // As the web app: an empty sentence is dropped only while the app is talking.
+            guard !engine.isEcho(text, of: speaker.audible), !(speaker.speaking && text.trimmingCharacters(in: .whitespaces).isEmpty) else { return }
+            partial = ""
+            lastHeard = Date()
+            if !settings.alwaysListening { stopListening() }
+            engine.hear(Utterance(text, sttLang: language, probability: probability))
+        case .begin, .error:
+            break
+        }
+    }
+
+    /// The screen is held awake while the app is in use. After a quiet spell listening stops, so an app left open
+    /// calls no service, and the phone may lock as usual.
+    private func holdScreenWhileUsed() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(5))
+            if speaker.speaking { lastHeard = Date() }
+            let used = Date().timeIntervalSince(lastHeard) < Self.quietSeconds
+            keepAwake(used)
+            guard !used, listening else { continue }
+            resting = true
+            stopListening()
+            // Said once: someone who cannot see the screen has to know to tap.
+            if let text = strings["muted"] { _ = await say(text, view?.lang ?? "en", started: {}) }
+        }
+    }
+
+    private func keepAwake(_ on: Bool) {
+        #if canImport(UIKit)
+        UIApplication.shared.isIdleTimerDisabled = on
+        #endif
+    }
+
+    private func record(_ entry: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: entry) else { return }
+        record(data)
+    }
+
+    private func record(_ entry: Data) {
+        if logs.count < 200, let ready = logEntry(entry, at: Int(Date().timeIntervalSince1970 * 1000)) { logs.append(ready) }
+    }
+
+    /// The web page's "Reading the label…" is a status the screen reader reads out; here the app says it, so the
+    /// seconds of work are not silent. It never cuts a sentence off.
+    private func announceReading() {
+        Task {
+            guard active, !speaker.speaking, let text = strings["reading"] else { return }
+            _ = await say(text, view?.lang ?? "en", started: {})
+        }
+    }
+
+    /// Shows a screen sentence from the core and says it.
+    private func warn(_ key: String) {
+        notices.insert(key)
+        guard let text = strings[key] else { return }
+        let language = view?.lang ?? "en"
+        Task { _ = await self.say(text, language, started: {}) }
+    }
+
+    // MARK: - host functions
+
+    private func cue(_ name: String, _ count: Int? = nil) {
+        guard let engine else { return }
+        haptics.play(engine.pattern(name, count: count))
+    }
+
+    private func say(_ text: String, _ language: String, started: @escaping @Sendable () -> Void) async -> SpeechResult {
+        let result = await speaker.say(text, language: language, rate: settings.speechRate, server: status.voice ? server : nil, started: started)
+        if result == .unspoken { notices.insert("noVoice") } else { notices.remove("noVoice") }
+        return result
+    }
+
+    private func photos() async throws -> Photos {
+        guard cameraOn else { throw HostPorts.Unavailable() }
+        let frames = await camera.frames()
+        guard !frames.isEmpty else { throw HostPorts.Unavailable() }
+        let server = server
+        return await Task.detached { Photos(frames, server: server) }.value
+    }
+
+    private func capture(_ options: Data) async throws -> Data {
+        struct Options: Decodable { let cloud: Bool? }
+        speaker.tone()
+        lastHeard = Date()
+        if !["reading", "1", "1b", "5d"].contains(view?.screen ?? "1"), notices.insert("reading").inserted { announceReading() }
+        defer { notices.remove("reading") }
+        let clock = ContinuousClock(), started = clock.now
+        let photos = try await photos()
+        let taken = clock.now
+        if photos.quality.brightness < 35 { camera.setTorch(true) } // the core's own "dark" limit
+        let useServer = (try? JSONDecoder().decode(Options.self, from: options))?.cloud ?? true
+        guard let engine, let data = await engine.readLabel(photos, useServer: useServer && status.textReader == "google"),
+              var seen = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HostPorts.Unavailable() }
+        seen["quality"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(photos.quality))
+        seen["frontCamera"] = false
+        // Where a read spends its time, for the server's log.
+        func ms(_ span: Duration) -> Int { Int(span / .milliseconds(1)) }
+        record(["stage": "capture", "durationMs": ms(clock.now - started), "detail": ["picturesMs": ms(taken - started), "readMs": ms(clock.now - taken)]])
+        return try JSONSerialization.data(withJSONObject: seen)
+    }
+
+    private func count() async throws -> Data {
+        let photos = try await photos()
+        guard let data = await engine?.countPills(photos) else { throw HostPorts.Unavailable() }
+        return data
+    }
+
+    private func cloud(_ request: Data) async throws -> Data {
+        guard var body = try JSONSerialization.jsonObject(with: request) as? [String: Any] else { throw HostPorts.Unavailable() }
+        if body["image"] as? Bool == true, let frame = await camera.frames(1).first {
+            body["imageJpeg"] = jpeg(frame, maxWidth: 768, quality: 0.8)?.base64EncodedString()
+        }
+        body["image"] = nil
+        return try await server.cloud(JSONSerialization.data(withJSONObject: body))
+    }
+
+    private func updateCloudState() {
+        shared.cloudState = CloudState(enabled: settings.cloudHelp, keyConfigured: status.cloud, online: status != .nothing)
+    }
+
+    private func sendLogs() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            let batch = Array(logs.prefix(50))
+            logs.removeFirst(batch.count)
+            await server.log(batch)
+        }
+    }
+
+    private func ports() -> HostPorts {
+        var ports = HostPorts()
+        let server = server, shared = shared, canCall = canCall
+        // The core calls from its own queue; screen work goes to the main thread, in order.
+        @Sendable func onMain(_ work: @escaping @MainActor () -> Void) { DispatchQueue.main.async { MainActor.assumeIsolated(work) } }
+        ports.capture = { [weak self] options in
+            guard let self else { throw HostPorts.Unavailable() }
+            return try await self.capture(options)
+        }
+        ports.countTablets = { [weak self] in
+            guard let self else { throw HostPorts.Unavailable() }
+            return try await self.count()
+        }
+        ports.agent = { try await server.agent($0) }
+        ports.say = { [weak self] text, language, started in await self?.say(text, language, started: started) ?? .unspoken }
+        ports.stopSpeaking = { [weak self] in onMain { self?.speaker.stop() } }
+        ports.setSpeechLanguage = { [weak self] code in
+            onMain {
+                self?.link.setLanguage(code)
+            }
+        }
+        ports.cloud = { [weak self] request in
+            guard let self else { throw HostPorts.Unavailable() }
+            return try await self.cloud(request)
+        }
+        ports.cloudState = { shared.cloudState }
+        ports.dial = { [weak self] number in
+            if canCall { onMain { self?.call(number) } }
+            return canCall
+        }
+        ports.onView = { [weak self] next in
+            onMain {
+                guard let self, self.active else { return } // a view still on its way from an ended session
+                if next.lang != self.view?.lang { self.strings = self.engine?.strings(next.lang) ?? self.strings }
+                let startsReading = next.screen == "reading" && self.view?.screen != "reading"
+                self.view = next
+                if startsReading { self.announceReading() }
+            }
+        }
+        ports.log = { [weak self] entry in onMain { self?.record(entry) } }
+        if Haptics.supported {
+            ports.haptic = { [weak self] name, count in onMain { self?.cue(name, count) } }
+            ports.stopHaptics = { [weak self] in onMain { self?.haptics.stop() } }
+        }
+        return ports
+    }
+}

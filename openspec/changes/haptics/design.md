@@ -13,11 +13,11 @@ Without it iOS silences every cue while listening.
 `core: ports.haptic(cue), ports.stopHaptics()`
 Cues that follow from an answer or instruction are decided once for iOS and Android. Needs `haptic-cues` released first.
 
-### D3. Aim cues are decided on the phone (Proposed)
+### D3. Aim cues are decided on the phone (Agreed)
 `cue = f(tilt, strip box, glare)`
 They follow the sensors many times a second.
 
-### D4. The motor never overlaps; the microphone may stay open while the app speaks (Proposed)
+### D4. The motor never overlaps; the microphone may stay open while the app speaks (Agreed)
 `motor XOR (mic opening | speaker)`
 The source says microphone and speaker never run together, which would end interrupting by voice.
 

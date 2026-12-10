@@ -9,9 +9,13 @@ The core's View has screens 1, 1b, reading, 2, 3, 4, 5, 5b, 5c, 5d and 6. The de
 `View(coreView) -> SwiftUI`
 One screen per core screen id.
 
-### D2. Colours and sizes from the design tokens (Proposed)
+### D2. Colours and sizes from the design tokens (Agreed)
 `tokens.css -> asset catalogue`
 The two apps look alike.
+
+### D3. Icon drawn from the web's mic (Proposed)
+`scripts/icon.swift -> AppIcon.png`
+The web app has no icon. The design's landing screen is one voice button, so the icon is that mic in white on `--accent`, with the soft ring.
 
 ## High-level architecture flow
 ```

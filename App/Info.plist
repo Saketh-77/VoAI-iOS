@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>VOAI_SERVER_HOST</key>
+	<string>$(VOAI_SERVER_HOST)</string>
+	<!-- Filled only in a development build. Release builds set it empty. Never write a token here. -->
+	<key>VOAI_APP_TOKEN</key>
+	<string>$(VOAI_APP_TOKEN)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>VoAI uses the camera to read the medicine you show it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>VoAI listens so that you can ask about your medicine by voice.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+</dict>
+</plist>

@@ -5,7 +5,7 @@ The web app reads through `/api/ocr` with PaddleOCR in the browser as its fallba
 
 ## Design decisions
 
-### D1. AVFoundation for capture (Proposed)
+### D1. AVFoundation for capture (Agreed)
 `AVCaptureSession(back) -> frames`
 It gives frames and torch control.
 
@@ -13,9 +13,13 @@ It gives frames and torch control.
 `VNRecognizeTextRequest -> [TextLine]`
 It is built in, so no model is shipped.
 
-### D3. Sharpness is measured on the device (Proposed)
+### D3. Sharpness is measured on the device (Agreed)
 `pick max(laplacianVariance(frames))`
 A blurred frame is never sent.
+
+### D4. Measure with Accelerate (Proposed)
+`vDSP_f3x3, vDSP.meanSquare`
+Plain loops over every pixel took seconds in a development build, which is what runs on the phone.
 
 ## High-level architecture flow
 ```

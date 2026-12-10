@@ -6,7 +6,7 @@ How the app finds the server, signs its calls and copes when a call fails.
 ## ADDED Requirements
 
 ### Requirement: Address and token from the build
-The app SHALL take the server's address and token from its build configuration. The token SHALL never be committed.
+The app SHALL take the server's address and token from its build configuration. The token SHALL never be committed, and a release build SHALL carry none.
 
 #### Scenario: One place
 - **WHEN** the server moves to a new address
@@ -15,6 +15,10 @@ The app SHALL take the server's address and token from its build configuration. 
 #### Scenario: Token kept out
 - **WHEN** the repository is searched
 - **THEN** no token is found
+
+#### Scenario: Not in a shipped build
+- **WHEN** the app is built for release
+- **THEN** it carries no token, even on a Mac that has one
 
 #### Scenario: Not configured
 - **WHEN** the app is built without a token
