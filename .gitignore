@@ -1,0 +1,7 @@
+Config/Secrets.xcconfig
+.agent-write.lock/
+.DS_Store
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
