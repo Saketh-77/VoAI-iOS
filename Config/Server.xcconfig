@@ -1,5 +1,5 @@
 // The server the app calls. A host name only: xcconfig reads "//" as a comment, so the app adds https:// itself.
-VOAI_SERVER_HOST =
+VOAI_SERVER_HOST = 34.100.155.44.sslip.io
 
 // The token, which is not in git.
 #include? "Secrets.xcconfig"

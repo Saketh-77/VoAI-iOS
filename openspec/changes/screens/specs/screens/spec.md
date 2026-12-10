@@ -1,0 +1,47 @@
+# Spec Delta
+
+## Purpose
+What the app shows and how it is used without sight.
+
+## ADDED Requirements
+
+### Requirement: Shows what the core says
+The app SHALL draw each screen of the core's View, take every fact and sentence on it from the View and the core's screen text, and follow `docs/design/voai/` of `voice-for-eyes`.
+
+#### Scenario: Every screen
+- **WHEN** the core shows any of its screens
+- **THEN** the app has a screen for it
+
+#### Scenario: Warning
+- **WHEN** the View's tone is a warning or emergency
+- **THEN** it is unmistakable without relying on colour alone
+
+#### Scenario: Language
+- **WHEN** the language changes
+- **THEN** the screen text changes with it
+
+### Requirement: Usable without sight
+Every control SHALL have a spoken label for VoiceOver and a target of at least 56 points, text SHALL follow the system's size, and the app SHALL not talk over VoiceOver.
+
+#### Scenario: VoiceOver
+- **WHEN** VoiceOver is on
+- **THEN** every control is reachable and named
+
+#### Scenario: Large text
+- **WHEN** the largest text size is set
+- **THEN** nothing is cut off
+
+#### Scenario: Two voices
+- **WHEN** VoiceOver is speaking
+- **THEN** the app's reply is not read twice or over it
+
+### Requirement: Settings are kept
+The app SHALL offer speech speed, cloud help, always listening and the torch at start, keep them between runs and leave cloud help off until the user turns it on.
+
+#### Scenario: Kept
+- **WHEN** the app is closed and opened again
+- **THEN** the settings are as they were left
+
+#### Scenario: First run
+- **WHEN** the app is opened for the first time
+- **THEN** cloud help is off
