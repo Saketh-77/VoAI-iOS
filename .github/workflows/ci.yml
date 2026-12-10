@@ -11,3 +11,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node openspec/check-rules.js
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test
+      - name: A changed core file stops the build
+        run: |
+          echo '// changed' >> Sources/VoAIKit/Vendor/voai-core.js
+          ! swift build

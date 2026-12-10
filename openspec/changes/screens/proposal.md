@@ -5,6 +5,7 @@ Low-vision users read the screen and blind users reach it with VoiceOver. It mus
 
 ## What changes
 - SwiftUI screens for every View the core produces, following the VoAI design, usable with VoiceOver and large text, with the settings.
+- An app icon.
 
 Not included: The words and facts on the screens, which come from `VoAI-core`.
 

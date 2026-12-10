@@ -35,6 +35,10 @@ Every control SHALL have a spoken label for VoiceOver and a target of at least 5
 - **WHEN** VoiceOver is speaking
 - **THEN** the app's reply is not read twice or over it
 
+#### Scenario: Work in progress
+- **WHEN** the app starts to read a label or count tablets
+- **THEN** it says the core's "Reading the label…" in the reply language, without cutting off a sentence
+
 ### Requirement: Settings are kept
 The app SHALL offer speech speed, cloud help, always listening and the torch at start, keep them between runs and leave cloud help off until the user turns it on.
 
@@ -45,3 +49,10 @@ The app SHALL offer speech speed, cloud help, always listening and the torch at 
 #### Scenario: First run
 - **WHEN** the app is opened for the first time
 - **THEN** cloud help is off
+
+### Requirement: App icon
+The app SHALL have its own icon: a white microphone, drawn as on the web, on the accent colour.
+
+#### Scenario: Home Screen
+- **WHEN** the app is installed
+- **THEN** the Home Screen shows the icon above the name VoAI

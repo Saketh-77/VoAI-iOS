@@ -31,6 +31,10 @@ The app SHALL speak the core's words unchanged, with the server's voice and, whe
 - **WHEN** the server voice fails or is too slow
 - **THEN** the device speaks the same words
 
+#### Scenario: Loud enough
+- **WHEN** a reply is played while the app is listening
+- **THEN** echo cancellation turns it down as little as the phone allows
+
 ### Requirement: Stops when the user speaks
 The app SHALL stop speaking when the user starts to speak, and SHALL not take its own voice for a question.
 
@@ -43,16 +47,35 @@ The app SHALL stop speaking when the user starts to speak, and SHALL not take it
 - **THEN** it is not answered as a question
 
 ### Requirement: Does not listen when unused
-The app SHALL stop listening when it leaves the screen or after a quiet period, say that it has stopped and start again from one easy action.
+The app SHALL stop listening when it leaves the screen, and after 2 quiet minutes on screen, so that an app left open calls no paid service.
 
 #### Scenario: Left the screen
 - **WHEN** the app is in the background or the phone is locked
 - **THEN** the microphone and the stream are closed
 
 #### Scenario: Quiet
-- **WHEN** nothing is said for the quiet period
-- **THEN** the app says it has stopped listening and closes the stream
+- **WHEN** nothing is said for 2 minutes
+- **THEN** the stream is closed, the app says once that the microphone is muted, and the phone may lock
 
 #### Scenario: Start again
-- **WHEN** the user taps anywhere on the screen
+- **WHEN** listening has stopped and the user taps the screen or a button
 - **THEN** it listens again
+
+### Requirement: Keeps listening between questions
+The app SHALL keep the speech stream open as the web app does: asking for the language by the name the server knows, opening it again without a sound when it drops, and reporting it only when it will not come back at once.
+
+#### Scenario: Next question
+- **WHEN** a question has been answered
+- **THEN** the next one is heard without a tap
+
+#### Scenario: Language known
+- **WHEN** the core names a language, such as Telugu
+- **THEN** the stream is opened again at once as `te-IN`, with no cue
+
+#### Scenario: Stream drops
+- **WHEN** the server or the network closes the stream
+- **THEN** it is opened again after 1 s, doubling to at most 15 s, with no cue and no spoken notice
+
+#### Scenario: Key missing
+- **WHEN** the server says its speech key is missing or wrong
+- **THEN** it is not tried again, and the app says voice input is unavailable

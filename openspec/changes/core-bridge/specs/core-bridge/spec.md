@@ -45,3 +45,18 @@ The app SHALL keep its screen and controls responsive while the core waits for a
 #### Scenario: Interrupted
 - **WHEN** the user says something while an answer is being prepared
 - **THEN** the new request is handled and the old answer is not spoken
+
+### Requirement: Closing ends the session
+When the app leaves the screen for the background it SHALL end the session: nothing more is shown, said or done for it, and the next open SHALL start on the home screen with nothing remembered, as reloading the web app does. Settings are kept.
+
+#### Scenario: Opened again
+- **WHEN** the app is opened after being in the background or after the phone was locked
+- **THEN** it shows the home screen, with no earlier answer or medicine
+
+#### Scenario: Late reply
+- **WHEN** a reply for the earlier session arrives
+- **THEN** it is neither shown nor spoken
+
+#### Scenario: A glance away
+- **WHEN** a system prompt or the notification list covers the app
+- **THEN** the session goes on

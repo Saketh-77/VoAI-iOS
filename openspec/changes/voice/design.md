@@ -5,17 +5,21 @@ The contract's speech stream takes 16 kHz, 16-bit mono PCM in frames of about 10
 
 ## Design decisions
 
-### D1. AVAudioEngine with voice processing (Proposed)
+### D1. AVAudioEngine with voice processing (Agreed)
 `inputNode.setVoiceProcessingEnabled(true)`
 It cancels the app's own voice, so the microphone can stay open while it speaks.
 
-### D2. Quiet period of two minutes (Proposed)
-`if now - lastSpeech > 120s and not speaking and not reading: stop`
-Long enough to fetch a strip; short enough not to pay for an idle phone.
+### D2. Listening stops after 2 quiet minutes (Proposed)
+`now - lastUse >= 120s -> stop stream, say "muted" once, allow lock`
+Blind users seldom close an app, and an open stream is billed by time (`voice-for-eyes` issue #57). The web app keeps listening; the app does not. Speech nearby counts as use, so in a noisy place it keeps listening.
 
-### D3. AVSpeechSynthesizer as fallback (Proposed)
+### D3. AVSpeechSynthesizer as fallback (Agreed)
 `tts(server) ?? tts(device)`
 It works offline.
+
+### D4. The web app's reconnect rules (Agreed)
+`closed -> sleep(min(2^n, 15)) -> open(language); blocked on key_not_set | invalid_subscription_key`
+Taken from `web/js/io/stt.js`. A first drop is silent because the server drops a quiet stream every minute.
 
 ## High-level architecture flow
 ```
@@ -24,7 +28,8 @@ core.say(text) --> /api/tts (else device voice) --> speaker
 ```
 
 ## Low-level component design
-- `Listener`: audio engine, resampling, `SpeechStream`, idle timer.
+- `Listener`: audio engine and resampling.
+- `SpeechLink`: keeps one `SpeechStream` open.
 - `Speaker`: server audio or device voice, returns `end`, `cancelled` or `unspoken`.
 
 ## Data contracts
@@ -37,7 +42,7 @@ None.
 None.
 
 ## Open decisions
-- The right quiet period, from trying it with users.
+- The right time before a quiet phone may lock, from trying it with users.
 
 ## Risks
 - Echo cancellation on speaker output may not be enough on every phone.

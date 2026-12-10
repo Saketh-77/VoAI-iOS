@@ -5,11 +5,11 @@ The web app opens a `tel:` link. iOS asks the user to confirm a call started by 
 
 ## Design decisions
 
-### D1. UserDefaults for settings, nothing else (Proposed)
+### D1. UserDefaults for settings, nothing else (Agreed)
 `persist(settings) only`
 There is nothing else to keep.
 
-### D2. The `tel:` URL (Proposed)
+### D2. The `tel:` URL (Agreed)
 `open(tel:108) -> system prompt`
 An app cannot call without the user confirming.
 

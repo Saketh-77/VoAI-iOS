@@ -1,7 +1,7 @@
 # Design: core-bridge
 
 ## Context
-`VoAI-core` v1.0.0 publishes `voai-core.js`, one script that defines `VoAICore`, and `SHA256SUMS`. It needs ES2022 and `Intl`, and has no DOM, network or timers. The bundled core ran in macOS JavaScriptCore on 2026-12-10; it has not been run on an iPhone.
+The app pins `VoAI-core` v1.1.0, which adds the vibration cues. It publishes `voai-core.js`, one script that defines `VoAICore`, and `SHA256SUMS`. It needs ES2022 and `Intl`, and has no DOM, network or timers. The bundled core ran in macOS JavaScriptCore on 2026-12-10; it has not been run on an iPhone.
 
 ## Design decisions
 
@@ -9,17 +9,21 @@
 `JSContext <- voai-core.js(release v)`
 iOS ships the engine, so the rules are the same bytes everywhere.
 
-### D2. The release file is committed with its checksum (Proposed)
-`Vendor/voai-core.js + SHA256SUMS ; build: shasum -c`
+### D2. The release file is committed with its checksum (Agreed)
+`Sources/VoAIKit/Vendor/voai-core.js + SHA256SUMS ; build: shasum -c`
 A build needs no network and cannot silently take another version.
 
-### D3. One serial queue owns the context (Proposed)
+### D3. One serial queue owns the context (Agreed)
 `queue.async { assistant.hear(u) }`
 A JavaScript context is single-threaded.
 
-### D4. Host functions return promises (Proposed)
+### D4. Host functions return promises (Agreed)
 `swift async -> JS Promise(resolve)`
 The core already waits with `await`.
+
+### D5. A new core for each session (Proposed)
+`background -> engine.end(); engine = CoreEngine(ports)`
+The web app starts afresh on a reload. A new core is the same, with nothing to clear by hand.
 
 ## High-level architecture flow
 ```

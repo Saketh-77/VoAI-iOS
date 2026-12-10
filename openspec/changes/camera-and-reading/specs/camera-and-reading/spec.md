@@ -12,6 +12,14 @@ The app SHALL take sharp frames from the rear camera when the core asks for a re
 - **WHEN** the core asks for a capture
 - **THEN** the app returns frames' text with sharpness, contrast, brightness and motion
 
+#### Scenario: Reading heard
+- **WHEN** a read starts
+- **THEN** a soft tone sounds and the screen says it is reading
+
+#### Scenario: Slow read traced
+- **WHEN** a read ends
+- **THEN** the log says how long the pictures and the reading took
+
 #### Scenario: Dim light
 - **WHEN** the picture is too dark
 - **THEN** the torch is turned on
