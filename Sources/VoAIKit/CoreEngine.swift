@@ -129,13 +129,22 @@ public final class CoreEngine: @unchecked Sendable {
     public struct Pulse: Decodable, Equatable, Sendable { public let ms, pauseMs, strength: Double }
 
     /// The pulses of a cue (`patternOf` in VoAI-core); empty when there is no such cue.
-    public func pattern(_ name: String, count: Int? = nil) -> [Pulse] {
-        struct Pattern: Decodable { let pulses: [Pulse] }
-        return queue.sync {
+    public func pattern(_ name: String, count: Int? = nil) -> [Pulse] { patternOf(name, count)?.pulses ?? [] }
+
+    /// How often a cue that repeats is played again, in ms.
+    public func every(_ name: String) -> Double? { patternOf(name, nil)?.everyMs }
+
+    private struct Pattern: Decodable {
+        let pulses: [Pulse]
+        let everyMs: Double?
+    }
+
+    private func patternOf(_ name: String, _ count: Int?) -> Pattern? {
+        queue.sync {
             let core = context.objectForKeyedSubscript("VoAICore")!
             let value = core.invokeMethod("patternOf", withArguments: [name, count ?? NSNull()])
             let json = context.objectForKeyedSubscript("JSON").invokeMethod("stringify", withArguments: [value!])?.toString() ?? "null"
-            return (try? JSONDecoder().decode(Pattern.self, from: Data(json.utf8)))?.pulses ?? []
+            return try? JSONDecoder().decode(Pattern.self, from: Data(json.utf8))
         }
     }
 

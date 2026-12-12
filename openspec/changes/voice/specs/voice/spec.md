@@ -36,11 +36,15 @@ The app SHALL speak the core's words unchanged, with the server's voice and, whe
 - **THEN** echo cancellation turns it down as little as the phone allows
 
 ### Requirement: Stops when the user speaks
-The app SHALL stop speaking when the user starts to speak, and SHALL not take its own voice for a question.
+The app SHALL stop speaking when the core asks it to, not merely because the user starts to speak, and SHALL not take its own voice for a question.
 
 #### Scenario: Barge-in
-- **WHEN** the user speaks during a reply
-- **THEN** the app stops speaking at once and listens
+- **WHEN** the user says "stop" during a reply
+- **THEN** the app stops speaking and listens
+
+#### Scenario: Another question
+- **WHEN** the user asks something else during a reply
+- **THEN** the reply is finished, then the question is answered
 
 #### Scenario: Own voice
 - **WHEN** the microphone picks up the reply

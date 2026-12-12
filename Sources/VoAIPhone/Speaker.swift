@@ -13,7 +13,11 @@ final class Speaker: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegat
     private(set) var audible = ""
     private(set) var speaking = false
 
-    override init() {
+    private let haptics: Haptics
+    private var sounding = false
+
+    init(haptics: Haptics) {
+        self.haptics = haptics
         super.init()
         synthesiser.delegate = self
     }
@@ -25,6 +29,9 @@ final class Speaker: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegat
         speaking = true
         let audio = try? await server?.speech(text, language: language, pace: rate)
         guard mine == turn else { return .cancelled }
+        await haptics.quiet()
+        guard mine == turn else { return .cancelled }
+        sound(true)
         let result: SpeechResult = await withCheckedContinuation { done in
             finished = done
             audible = text
@@ -42,6 +49,7 @@ final class Speaker: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegat
             started()
         }
         if mine == turn {
+            sound(false)
             speaking = false
             // The tail of a reply can still be reaching the microphone for a moment.
             Task { try? await Task.sleep(for: .seconds(2.5)); if mine == turn { audible = "" } }
@@ -70,10 +78,17 @@ final class Speaker: NSObject, AVAudioPlayerDelegate, AVSpeechSynthesizerDelegat
     func stop() {
         turn += 1
         speaking = false
+        sound(false)
         player?.stop()
         player = nil
         synthesiser.stopSpeaking(at: .immediate)
         finish(.cancelled)
+    }
+
+    private func sound(_ on: Bool) {
+        guard on != sounding else { return }
+        sounding = on
+        haptics.speech(on)
     }
 
     private func finish(_ result: SpeechResult) {

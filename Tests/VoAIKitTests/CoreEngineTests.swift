@@ -111,7 +111,7 @@ private func fixture() throws -> (WebAnswers, [[String: Any]]) {
         #expect(said.all.isEmpty, "\(said.all)")
     }
 
-    @Test func aNewRequestReplacesTheOneBeingPrepared() async throws {
+    @Test func aSecondQuestionWaitsItsTurn() async throws {
         let said = Record<String>(), reads = Record<Bool>(), gate = Gate(), finished = Record<String>()
         var ports = phone(said: said)
         let label = strip(expiry: 2027, 2)
@@ -126,9 +126,10 @@ private func fixture() throws -> (WebAnswers, [[String: Any]]) {
         while reads.all.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         await engine.heard("What is this medicine?")
         await gate.open()
-        while finished.all.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        #expect(said.all.count == 1, "\(said.all)")
-        #expect(said.all.first?.contains("Dolo 650") == true, "\(said.all)")
+        while finished.all.isEmpty || said.all.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+        #expect(said.all.count == 2, "\(said.all)")
+        #expect(said.all.first?.contains("February 2027") == true, "\(said.all)")
+        #expect(said.all.last?.contains("Dolo 650") == true, "\(said.all)")
     }
 
     @Test func vibrationCuesReachTheApp() async throws {
@@ -142,6 +143,6 @@ private func fixture() throws -> (WebAnswers, [[String: Any]]) {
 
     @Test func theCoreVersionIsTheOneCommittedHere() throws {
         let version = try String(contentsOf: CoreEngine.resource("Vendor/VERSION"), encoding: .utf8)
-        #expect(version == "v1.1.0\n")
+        #expect(version == "v1.3.0\n")
     }
 }
