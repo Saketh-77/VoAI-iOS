@@ -35,9 +35,14 @@ public final class AppModel {
     private let config = ServerConfig(info: Bundle.main.infoDictionary)
     private let server: ServerClient
     private let shared = Shared()
-    private let speaker = Speaker()
+    private let speaker: Speaker
     private let listener = Listener()
-    private let haptics = Haptics()
+    private let haptics: Haptics
+    private let aim = AimGuide()
+    private var working: Task<Void, Never>? // the cue while a label is read
+    private var announcing = false // the voice is saying one of the app's own notes
+    private var readingSaid = false
+    private var statusKnown = false
     private var engine: CoreEngine?
     private var status = ServerStatus.nothing
     private var sound: Task<Void, Never>? // passes the microphone to the stream
@@ -55,6 +60,9 @@ public final class AppModel {
 
     public init() {
         server = ServerClient(config: config)
+        let haptics = Haptics()
+        self.haptics = haptics
+        speaker = Speaker(haptics: haptics)
         #if canImport(UIKit)
         canCall = UIApplication.shared.canOpenURL(URL(string: "tel:108")!)
         #endif
@@ -75,6 +83,8 @@ public final class AppModel {
 
     /// Runs while the app is on screen.
     public func run() async {
+        // Set here and not in init: SwiftUI may build a model it never shows.
+        ReadRequest.arrived = { [weak self] in Task { await self?.readIfAsked() } }
         guard engine != nil else { return }
         async let watching: Void = watchServer(server) { status in Task { @MainActor in self.apply(status) } }
         async let quiet: Void = holdScreenWhileUsed()
@@ -93,6 +103,18 @@ public final class AppModel {
         if cameraOn { notices.remove("cameraDenied") } else { warn("cameraDenied") }
         if cameraOn, settings.torchAtStart { camera.setTorch(true) }
         if settings.alwaysListening { await listen() }
+        await readIfAsked()
+    }
+
+    /// Serves a shortcut's request once the camera is on: the same as the microphone button's question.
+    private func readIfAsked() async {
+        guard active, cameraOn, ReadRequest.pending else { return }
+        ReadRequest.pending = false
+        // A cold start asks the server what it can do; a read before the answer would not use it.
+        for _ in 0..<30 where !statusKnown { try? await Task.sleep(for: .milliseconds(100)) }
+        guard active, let question = strings["defaultQuestion"] else { return }
+        lastHeard = Date()
+        engine?.hear(Utterance(question, sttLang: "\(view?.lang ?? "en")-IN"))
     }
 
     /// The app has gone to the background: for the person it is closed, so the session ends.
@@ -102,7 +124,7 @@ public final class AppModel {
         stopListening()
         link.setLanguage("auto")
         speaker.stop()
-        haptics.stop()
+        stopHaptics()
         camera.stop()
         cameraOn = false
         partial = ""
@@ -114,6 +136,7 @@ public final class AppModel {
 
     private func apply(_ status: ServerStatus) {
         self.status = status
+        statusKnown = true
         engine?.apply(status)
         updateCloudState()
         if status.voice {
@@ -180,10 +203,8 @@ public final class AppModel {
         guard await Listener.allowed() else { return warn("micDenied") }
         notices.remove("micDenied")
         // The cue ends, then silence, then the microphone: the motor would be heard.
-        if Haptics.supported, let pulses = engine?.pattern("listening_on") {
-            cue("listening_on")
-            try? await Task.sleep(for: .milliseconds(Int(pulses.reduce(120) { $0 + $1.ms + $1.pauseMs })))
-        }
+        cue("listening_on")
+        await haptics.quiet()
         let (pieces, microphone) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(10))
         // The app may have been closed during the cue.
         guard active, listener.start(audio: { microphone.yield($0) }) else { return }
@@ -228,7 +249,7 @@ public final class AppModel {
         switch event {
         case .partial(let text):
             guard !engine.isEcho(text, of: speaker.audible) else { return }
-            if speaker.speaking { speaker.stop() } // the person is speaking: stop at once
+            // The voice is not cut here: the core decides what cuts in and what waits its turn.
             haptics.stop()
             partial = text
             lastHeard = Date()
@@ -280,7 +301,9 @@ public final class AppModel {
     private func announceReading() {
         Task {
             guard active, !speaker.speaking, let text = strings["reading"] else { return }
+            announcing = true
             _ = await say(text, view?.lang ?? "en", started: {})
+            announcing = false
         }
     }
 
@@ -297,6 +320,31 @@ public final class AppModel {
     private func cue(_ name: String, _ count: Int? = nil) {
         guard let engine else { return }
         haptics.play(engine.pattern(name, count: count))
+    }
+
+    private func stopHaptics() {
+        aim.cancel()
+        working?.cancel()
+        haptics.stop()
+    }
+
+    /// Vibrates to guide the hand, then lets the photo be taken.
+    private func guideAim() async {
+        guard Haptics.supported, cameraOn, let engine else { return }
+        while active, speaker.speaking { try? await Task.sleep(for: .milliseconds(100)) }
+        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, alive: { self.active })
+    }
+
+    /// Repeats until the reading is done.
+    private func showWorking() {
+        working?.cancel()
+        guard Haptics.supported, let every = engine?.every("working") else { return }
+        working = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(Int(every)))
+                if !Task.isCancelled { cue("working") }
+            }
+        }
     }
 
     private func say(_ text: String, _ language: String, started: @escaping @Sendable () -> Void) async -> SpeechResult {
@@ -317,13 +365,27 @@ public final class AppModel {
         struct Options: Decodable { let cloud: Bool? }
         speaker.tone()
         lastHeard = Date()
-        if !["reading", "1", "1b", "5d"].contains(view?.screen ?? "1"), notices.insert("reading").inserted { announceReading() }
         defer { notices.remove("reading") }
+        let wanted = try? JSONDecoder().decode(Options.self, from: options)
+        if aimsBefore(screen: view?.screen, followUp: wanted?.cloud != nil) { await guideAim() }
         let clock = ContinuousClock(), started = clock.now
         let photos = try await photos()
         let taken = clock.now
+        cue("captured")
+        // Said after the photo, so it does not silence the aim cues.
+        if view?.screen == "reading" {
+            if !readingSaid { announceReading() }
+            readingSaid = true
+        } else if !["1", "1b", "5d"].contains(view?.screen ?? "1"), notices.insert("reading").inserted {
+            announceReading()
+        }
+        showWorking()
+        defer {
+            working?.cancel()
+            haptics.stop()
+        }
         if photos.quality.brightness < 35 { camera.setTorch(true) } // the core's own "dark" limit
-        let useServer = (try? JSONDecoder().decode(Options.self, from: options))?.cloud ?? true
+        let useServer = wanted?.cloud ?? true
         guard let engine, let data = await engine.readLabel(photos, useServer: useServer && status.textReader == "google"),
               var seen = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HostPorts.Unavailable() }
         seen["quality"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode(photos.quality))
@@ -396,15 +458,21 @@ public final class AppModel {
             onMain {
                 guard let self, self.active else { return } // a view still on its way from an ended session
                 if next.lang != self.view?.lang { self.strings = self.engine?.strings(next.lang) ?? self.strings }
-                let startsReading = next.screen == "reading" && self.view?.screen != "reading"
+                if next.screen != "reading" { self.readingSaid = false }
                 self.view = next
-                if startsReading { self.announceReading() }
             }
         }
         ports.log = { [weak self] entry in onMain { self?.record(entry) } }
         if Haptics.supported {
-            ports.haptic = { [weak self] name, count in onMain { self?.cue(name, count) } }
-            ports.stopHaptics = { [weak self] in onMain { self?.haptics.stop() } }
+            ports.haptic = { [weak self] name, count in
+                onMain {
+                    guard let self else { return }
+                    // A cue of the core's goes before its own sentence, which would cut off the app's note anyway.
+                    if self.announcing { self.speaker.stop() }
+                    self.cue(name, count)
+                }
+            }
+            ports.stopHaptics = { [weak self] in onMain { self?.stopHaptics() } }
         }
         return ports
     }

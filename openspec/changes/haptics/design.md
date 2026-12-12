@@ -1,7 +1,7 @@
 # Design: haptics
 
 ## Context
-Source: `source-2026-12-09.md` in this change, the owner's text of 9 December. iOS mutes haptics while recording unless the app allows them. `VoAI-core` v1.0.0 has no haptic functions; its change `haptic-cues` adds the vocabulary and the two functions. The web app gets no haptics.
+Source: `source-2026-12-09.md` in this change, the owner's text of 9 December. iOS mutes haptics while recording unless the app allows them. `VoAI-core` 1.3.0 is used: `haptic-cues` added the vocabulary and the two functions, `longer-warning-buzz` lengthened the warnings. The web app gets no haptics.
 
 ## Design decisions
 
@@ -20,6 +20,18 @@ They follow the sensors many times a second.
 ### D4. The motor never overlaps; the microphone may stay open while the app speaks (Agreed)
 `motor XOR (mic opening | speaker)`
 The source says microphone and speaker never run together, which would end interrupting by voice.
+
+### D5. Tilt counts only when the phone faces down (Agreed)
+`tilted = 15° < angle from flat ≤ 45°`
+A strip on a table is photographed with the phone flat; a strip in the hand with the phone upright, which is never a fault.
+
+### D6. The printed text stands for the strip (Agreed)
+`box = union of the text lines found on the phone (fast recognition)`
+It gives centre and size. Glare and the wrong side are not detected.
+
+### D7. Aiming comes before the photo, and is bounded (Agreed)
+`wait for speech to end; repeat cue until centred for 1 s or 10 s pass; photo; captured; working while reading`
+"Reading the label…" is said after the photo, so it does not silence the aim cues. Only the first photo on a camera screen is aimed, and nothing on a phone that cannot vibrate.
 
 ## High-level architecture flow
 ```
@@ -44,8 +56,8 @@ None.
 None.
 
 ## Open decisions
-- Which aim signals the app can detect (strip position, glare). Each cue ships only once its signal exists.
-- Whether "listening starts" and "stops" cues are wanted when the app listens all the time.
+None. Agreed on 12 December 2026: tilt and the text box are detected, glare is not; the listening cues are kept.
 
 ## Risks
 - Vibration strength differs between phones; the patterns need trying with blind users.
+- Aiming adds 1 to 10 seconds to each photo; a strip face with no print gives no cue and waits the full 10.

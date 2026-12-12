@@ -156,6 +156,7 @@ var VoAICore = (() => {
         "cloud.no_key": "क्लाउड की सेट नहीं है।",
         "finish.first": "पहले इसे पूरा करें।",
         "paused": "कोई बात नहीं। आराम से करें।",
+        "queue.full": "मैं केवल तीन सवाल याद रख सकता हूँ। बाकी सवाल इनके बाद पूछिए।",
         "lang.changed": "ठीक है, अब मैं हिंदी में बोलूँगा।",
         "lang.fallback": "मैं आपकी भाषा समझता हूँ, लेकिन अभी मैं हिंदी में जवाब दूँगा।",
         "torch.unavailable": "इस डिवाइस पर टॉर्च उपलब्ध नहीं है।",
@@ -300,6 +301,7 @@ var VoAICore = (() => {
         "cloud.no_key": "క్లౌడ్ కీ సెట్ చేయలేదు.",
         "finish.first": "ముందు దీన్ని పూర్తి చేద్దాం.",
         "paused": "పర్వాలేదు. నిదానంగా చేయండి.",
+        "queue.full": "నేను మూడు ప్రశ్నలే గుర్తుంచుకోగలను. మిగతావి వీటి తర్వాత అడగండి.",
         "lang.changed": "సరే, ఇప్పుడు తెలుగులో మాట్లాడతాను.",
         "lang.fallback": "మీ భాష నాకు అర్థమవుతుంది, కానీ ప్రస్తుతానికి హిందీలో సమాధానం ఇస్తాను.",
         "torch.unavailable": "ఈ పరికరంలో టార్చ్ అందుబాటులో లేదు.",
@@ -444,6 +446,7 @@ var VoAICore = (() => {
         "cloud.no_key": "ಕ್ಲೌಡ್ ಕೀ ಹೊಂದಿಸಲಾಗಿಲ್ಲ.",
         "finish.first": "ಮೊದಲು ಇದನ್ನು ಮುಗಿಸೋಣ.",
         "paused": "ಪರವಾಗಿಲ್ಲ. ನಿಧಾನವಾಗಿ ಮಾಡಿ.",
+        "queue.full": "ನಾನು ಮೂರು ಪ್ರಶ್ನೆಗಳನ್ನು ಮಾತ್ರ ನೆನಪಿಟ್ಟುಕೊಳ್ಳಬಲ್ಲೆ. ಉಳಿದವನ್ನು ಇವುಗಳ ನಂತರ ಕೇಳಿ.",
         "lang.changed": "ಸರಿ, ಇನ್ನು ಕನ್ನಡದಲ್ಲಿ ಮಾತನಾಡುತ್ತೇನೆ.",
         "lang.fallback": "ನಿಮ್ಮ ಭಾಷೆ ನನಗೆ ಅರ್ಥವಾಗುತ್ತದೆ, ಆದರೆ ಈಗ ನಾನು ಹಿಂದಿಯಲ್ಲಿ ಉತ್ತರಿಸುತ್ತೇನೆ.",
         "torch.unavailable": "ಈ ಸಾಧನದಲ್ಲಿ ಟಾರ್ಚ್ ಲಭ್ಯವಿಲ್ಲ.",
@@ -588,6 +591,7 @@ var VoAICore = (() => {
         "cloud.no_key": "ক্লাউড কী সেট করা নেই।",
         "finish.first": "আগে এটি শেষ করি।",
         "paused": "কোনো সমস্যা নেই। আপনার সময় নিন।",
+        "queue.full": "আমি শুধু তিনটি প্রশ্ন মনে রাখতে পারি। বাকিগুলো এগুলোর পরে জিজ্ঞাসা করুন।",
         "lang.changed": "ঠিক আছে, এখন আমি বাংলায় বলব।",
         "lang.fallback": "আমি আপনার ভাষা বুঝতে পারি, কিন্তু এখন হিন্দিতে উত্তর দেব।",
         "torch.unavailable": "এই ডিভাইসে টর্চ পাওয়া যাচ্ছে না।",
@@ -732,6 +736,7 @@ var VoAICore = (() => {
         "cloud.no_key": "ક્લાઉડ કી સેટ કરેલી નથી.",
         "finish.first": "પહેલાં આ પૂરું કરીએ.",
         "paused": "કંઈ વાંધો નહીં. તમારો સમય લો.",
+        "queue.full": "હું ફક્ત ત્રણ પ્રશ્નો યાદ રાખી શકું છું. બાકીના આના પછી પૂછો.",
         "lang.changed": "ઠીક છે, હવે હું ગુજરાતીમાં બોલીશ.",
         "lang.fallback": "હું તમારી ભાષા સમજું છું, પણ હમણાં હું હિન્દીમાં જવાબ આપીશ.",
         "torch.unavailable": "આ ડિવાઇસ પર ટૉર્ચ ઉપલબ્ધ નથી.",
@@ -876,6 +881,7 @@ var VoAICore = (() => {
         "cloud.no_key": "ക്ലൗഡ് കീ സജ്ജീകരിച്ചിട്ടില്ല.",
         "finish.first": "ആദ്യം ഇത് പൂർത്തിയാക്കാം.",
         "paused": "കുഴപ്പമില്ല. സാവധാനം ചെയ്യൂ.",
+        "queue.full": "എനിക്ക് മൂന്ന് ചോദ്യങ്ങളേ ഓർത്തുവയ്ക്കാൻ കഴിയൂ. ബാക്കിയുള്ളവ ഇവയ്ക്ക് ശേഷം ചോദിക്കൂ.",
         "lang.changed": "ശരി, ഇനി ഞാൻ മലയാളത്തിൽ സംസാരിക്കാം.",
         "lang.fallback": "നിങ്ങളുടെ ഭാഷ എനിക്ക് മനസ്സിലാകും, പക്ഷേ തൽക്കാലം ഞാൻ ഹിന്ദിയിൽ മറുപടി പറയാം.",
         "torch.unavailable": "ഈ ഉപകരണത്തിൽ ടോർച്ച് ലഭ്യമല്ല.",
@@ -1020,6 +1026,7 @@ var VoAICore = (() => {
         "cloud.no_key": "क्लाउड की सेट केलेली नाही.",
         "finish.first": "आधी हे पूर्ण करू.",
         "paused": "काही हरकत नाही. तुमचा वेळ घ्या.",
+        "queue.full": "मी फक्त तीन प्रश्न लक्षात ठेवू शकतो. बाकीचे यांच्यानंतर विचारा.",
         "lang.changed": "ठीक आहे, आता मी मराठीत बोलेन.",
         "lang.fallback": "मला तुमची भाषा समजते, पण सध्या मी हिंदीत उत्तर देईन.",
         "torch.unavailable": "या उपकरणावर टॉर्च उपलब्ध नाही.",
@@ -1164,6 +1171,7 @@ var VoAICore = (() => {
         "cloud.no_key": "କ୍ଲାଉଡ୍ କି ସେଟ୍ ହୋଇନାହିଁ।",
         "finish.first": "ପ୍ରଥମେ ଏହାକୁ ଶେଷ କରିବା।",
         "paused": "କିଛି ଅସୁବିଧା ନାହିଁ। ଆପଣଙ୍କ ସମୟ ନିଅନ୍ତୁ।",
+        "queue.full": "ମୁଁ କେବଳ ତିନୋଟି ପ୍ରଶ୍ନ ମନେ ରଖିପାରିବି। ବାକିଗୁଡ଼ିକ ଏହା ପରେ ପଚାରନ୍ତୁ।",
         "lang.changed": "ଠିକ୍ ଅଛି, ଏବେ ମୁଁ ଓଡ଼ିଆରେ କହିବି।",
         "lang.fallback": "ମୁଁ ଆପଣଙ୍କ ଭାଷା ବୁଝୁଛି, କିନ୍ତୁ ଏବେ ମୁଁ ହିନ୍ଦୀରେ ଉତ୍ତର ଦେବି।",
         "torch.unavailable": "ଏହି ଡିଭାଇସରେ ଟର୍ଚ୍ଚ ଉପଲବ୍ଧ ନାହିଁ।",
@@ -1308,6 +1316,7 @@ var VoAICore = (() => {
         "cloud.no_key": "ਕਲਾਉਡ ਕੁੰਜੀ ਸੈੱਟ ਨਹੀਂ ਹੈ।",
         "finish.first": "ਪਹਿਲਾਂ ਇਸਨੂੰ ਪੂਰਾ ਕਰੀਏ।",
         "paused": "ਕੋਈ ਗੱਲ ਨਹੀਂ। ਆਪਣਾ ਸਮਾਂ ਲਓ।",
+        "queue.full": "ਮੈਂ ਸਿਰਫ਼ ਤਿੰਨ ਸਵਾਲ ਯਾਦ ਰੱਖ ਸਕਦਾ ਹਾਂ। ਬਾਕੀ ਇਨ੍ਹਾਂ ਤੋਂ ਬਾਅਦ ਪੁੱਛੋ।",
         "lang.changed": "ਠੀਕ ਹੈ, ਹੁਣ ਮੈਂ ਪੰਜਾਬੀ ਵਿੱਚ ਬੋਲਾਂਗਾ।",
         "lang.fallback": "ਮੈਂ ਤੁਹਾਡੀ ਭਾਸ਼ਾ ਸਮਝਦਾ ਹਾਂ, ਪਰ ਹਾਲੇ ਮੈਂ ਹਿੰਦੀ ਵਿੱਚ ਜਵਾਬ ਦਿਆਂਗਾ।",
         "torch.unavailable": "ਇਸ ਡਿਵਾਈਸ ਉੱਤੇ ਟਾਰਚ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
@@ -1452,6 +1461,7 @@ var VoAICore = (() => {
         "cloud.no_key": "கிளவுட் கீ அமைக்கப்படவில்லை.",
         "finish.first": "முதலில் இதை முடிப்போம்.",
         "paused": "பரவாயில்லை. உங்கள் நேரத்தை எடுத்துக்கொள்ளுங்கள்.",
+        "queue.full": "என்னால் மூன்று கேள்விகளை மட்டுமே நினைவில் வைக்க முடியும். மற்றவற்றை இவற்றுக்குப் பிறகு கேளுங்கள்.",
         "lang.changed": "சரி, இனி நான் தமிழில் பேசுகிறேன்.",
         "lang.fallback": "உங்கள் மொழி எனக்குப் புரிகிறது, ஆனால் இப்போதைக்கு நான் இந்தியில் பதிலளிப்பேன்.",
         "torch.unavailable": "இந்தச் சாதனத்தில் டார்ச் கிடைக்கவில்லை.",
@@ -2091,6 +2101,7 @@ var VoAICore = (() => {
       next: ["পরবর্তী", "આગળ", "അടുത്തത്", "पुढे", "ପରବର୍ତ୍ତୀ", "ਅੱਗੇ", "அடுத்து"],
       show_camera: ["ক্যামেরা দেখান", "કૅમેરા બતાવો", "કેમેરા બતાવો", "ക്യാമറ കാണിക്കുക", "कॅमेरा दाखवा", "କ୍ୟାମେରା ଦେଖାନ୍ତୁ", "ਕੈਮਰਾ ਦਿਖਾਓ", "கேமராவைக் காட்டு"],
       back_to_answer: ["উত্তরে ফিরুন", "જવાબ પર પાછા", "ഉത്തരത്തിലേക്ക് മടങ്ങുക", "उत्तराकडे परत", "ଉତ୍ତରକୁ ଫେରନ୍ତୁ", "ਜਵਾਬ ਤੇ ਵਾਪਸ", "பதிலுக்குத் திரும்பு"],
+      stop: ["থামো", "থামুন", "રોકો", "ઊભા રહો", "നിർത്തൂ", "നിർത്തുക", "थांब", "थांबा", "ରୁହ", "ରୁହନ୍ତୁ", "ਰੁਕੋ", "ਰੁਕ ਜਾਓ", "நிறுத்து", "நிறுத்துங்கள்"],
       take_photo: ["ছবি তুলুন", "ફોટો લો", "ഫോട്ടോ എടുക്കുക", "फोटो घ्या", "ଫଟୋ ଉଠାନ୍ତୁ", "ਫ਼ੋਟੋ ਖਿੱਚੋ", "புகைப்படம் எடு"]
     },
     // For likelyAspect: a loose guess at what a doubtful sentence asks.
@@ -2112,8 +2123,20 @@ var VoAICore = (() => {
   var clean = (text) => String(text ?? "").toLowerCase().replace(/[‌‍'’]/g, "").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
   var rx = (...parts) => new RegExp(parts.join("|"), "u");
   var EMERGENCY = rx(
-    "can ?not breathe",
-    "cant breathe",
+    "can ?not breath",
+    "cant breath",
+    "(not|isnt|stopped) breathing",
+    "ambulance",
+    "\\bcollapsed\\b",
+    "throat (is )?clos",
+    "\\bchok(ing|ed)\\b",
+    "having a (seizure|heart attack)",
+    "seene (me |mein )?dard",
+    "dum ghut",
+    "सीने में दर्द",
+    "दम घुट",
+    "గుండె నొప్పి",
+    "ಎದೆ ನೋವು",
     "trouble breathing",
     "breathing (problem|difficulty|trouble)",
     "difficulty (in )?breathing",
@@ -2454,6 +2477,7 @@ var VoAICore = (() => {
     const words2 = clean(text).split(" ");
     return words2.length <= 3 && words2.some((w) => YES.includes(w)) && !words2.some((w) => NO.includes(w));
   }
+  var isNo = (text) => clean(text).split(" ").some((w) => NO.includes(w));
   var agrees = (text) => isConfirm(text) || acknowledgement(text) === "agree";
   var confirmsRisk = (text) => isConfirm(text) || ["understand", "agree"].includes(acknowledgement(text));
   var COMMANDS = {
@@ -2465,6 +2489,7 @@ var VoAICore = (() => {
     next: ["next", "आगे", "తదుపరి", "ಮುಂದೆ", ...WORDS.commands.next],
     show_camera: ["show camera", "कैमरा दिखाओ", "కెమెరా చూపించు", "ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ", ...WORDS.commands.show_camera],
     back_to_answer: ["back to answer", "जवाब पर वापस", "సమాధానానికి వెనుకకు", "ಉತ್ತರಕ್ಕೆ ಹಿಂದೆ", ...WORDS.commands.back_to_answer],
+    stop: ["stop", "wait", "stop it", "please stop", "stop please", "ok stop", "okay stop", "stop talking", "be quiet", "quiet", "रुको", "रुकिए", "रुक जाओ", "ruko", "ఆగు", "ఆగండి", "aagu", "ನಿಲ್ಲಿಸಿ", "ನಿಲ್ಲಿಸು", "ನಿಲ್ಲಿ", ...WORDS.commands.stop],
     take_photo: ["take photo", "take a photo", "take picture", "take a picture", "फोटो लो", "ఫోటో తీయి", "ಫೋಟೋ ತೆಗೆಯಿರಿ", ...WORDS.commands.take_photo]
   };
   function parseCommand(text) {
@@ -2609,6 +2634,7 @@ var VoAICore = (() => {
     "cloud.no_key": "Cloud key is not set.",
     "finish.first": "Let's finish this first.",
     "paused": "No problem. Take your time.",
+    "queue.full": "I can hold only three questions. Please ask the others after these.",
     "lang.changed": "Okay, I will speak English.",
     "lang.fallback": "I understand your language, but for now I will answer in Hindi.",
     "torch.unavailable": "The torch is unavailable on this device.",
@@ -3033,9 +3059,9 @@ var VoAICore = (() => {
     distance: pattern([pulse(25)], { everyMs: 500 }),
     turn_over: pattern([pulse(60, 80), pulse(60)]),
     several: pattern([pulse(40, 80), pulse(40)]),
-    caution: pattern([pulse(100, 100), pulse(100)]),
+    caution: pattern([pulse(100, 100), pulse(100, 100), pulse(100)]),
     stuck: pattern([pulse(300)]),
-    expired: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
+    expired: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
     count: pattern([pulse(40, 250)])
     // one tap; patternOf repeats it for each pill
   };
@@ -3267,104 +3293,6 @@ var VoAICore = (() => {
     return merged;
   }
 
-  // src/agent.js
-  var MUST_SAY = /* @__PURE__ */ new Set([
-    "warn.expired",
-    "notice.week",
-    "notice.month",
-    "safety.emergency",
-    "dial.trying",
-    "dial.manual",
-    "help.unwell",
-    "doctor.now",
-    "id.confirm_doctor",
-    "dose.printed",
-    "dose.none",
-    "dose.withheld",
-    "rec.none",
-    "safety.printed",
-    "safety.ask",
-    "safety.cannot_tell",
-    "more.advise",
-    "took.ack",
-    "risk.question",
-    "risk.reask",
-    "retry.final",
-    "retry.no_expiry",
-    "cloud.blocked"
-  ]);
-  var TOPICS = {
-    identify: ["identify", "all"],
-    expiry: ["identify", "expiry"],
-    dosage: ["dose", null],
-    count: ["identify", "count"],
-    composition: ["identify", "composition"],
-    description: ["identify", "describe"],
-    read_all: ["identify", "text"],
-    nutrition: ["identify", "nutrition"],
-    warnings: ["safety", "warnings"],
-    which_to_take: ["safety", "which_take"],
-    took_one: ["safety", "took"],
-    took_more: ["safety", "took_more"],
-    detail: ["identify", "detail"],
-    shelf: ["identify", "shelf"]
-  };
-  var COMMANDS2 = /* @__PURE__ */ new Set(["start_over", "back", "later", "continue", "take_photo", "open_settings", "next"]);
-  var LANGS = new Set(Object.keys(LANGUAGES));
-  function fromAction(action) {
-    const args = action?.args ?? {};
-    switch (action?.name) {
-      case "read_medicine": {
-        const topic = TOPICS[args.topic];
-        if (!topic) return null;
-        const detail = typeof args.detail === "string" && args.detail.trim() ? { detail: args.detail.trim() } : {};
-        const medicine = typeof args.medicine === "string" && args.medicine.trim() ? { medicine: args.medicine.trim() } : {};
-        return { intent: { name: topic[0], aspect: topic[1] }, ...detail, ...medicine, ...args.topic === "shelf" ? { shelf: true } : {} };
-      }
-      case "answer_question":
-        return ["yes", "no"].includes(args.answer) ? { answer: args.answer } : null;
-      case "get_help":
-        return ["emergency", "unwell"].includes(args.kind) ? { intent: { name: "safety", aspect: args.kind } } : null;
-      case "set_language":
-        return LANGS.has(args.language) ? { language: args.language } : null;
-      case "app_command":
-        return COMMANDS2.has(args.command) ? { command: args.command } : null;
-      case "describe_surroundings":
-        return typeof args.question === "string" && args.question.trim() ? { intent: { name: "scene", aspect: null }, text: args.question } : null;
-      default:
-        return null;
-    }
-  }
-  var toAscii = (text) => String(text ?? "").replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g, (d) => String(d.charCodeAt(0) - 6 & 15));
-  var numbers = (text) => (toAscii(text).match(/\d+/g) ?? []).map(Number).sort((a, b) => a - b);
-  var ADVICE = new RegExp(`\\b(\\d+\\s*(mg|mcg|ml)|dos(e|es|age)|safe to take)\\b|खुराक|डोज़|మోతాదు|డోస్|ಡೋಸ್|ಪ್ರಮಾಣ|${WORDS.advice}`, "iu");
-  var datesIn = (segments, lang) => segments.filter((s) => s.slots?.month && s.slots?.year).map((s) => formatDate(s.slots, lang));
-  function keepsFacts(draft, reply, { mustSay = [], dates = [], allowed = [] } = {}) {
-    const said = String(reply ?? "").trim();
-    if (!said) return false;
-    const have = numbers(said);
-    const need = numbers(draft);
-    const extra = [...have];
-    for (const n of need) {
-      const at2 = extra.indexOf(n);
-      if (at2 < 0) return false;
-      extra.splice(at2, 1);
-    }
-    const printed = /* @__PURE__ */ new Set([...need, ...allowed]);
-    if (extra.some((n) => !printed.has(n))) return false;
-    if (!dates.every((d) => said.includes(d)) || !mustSay.every((s) => said.includes(s))) return false;
-    if (mustSay.length && draft.startsWith(mustSay[0]) && !said.startsWith(mustSay[0])) return false;
-    return !ADVICE.test(said) || ADVICE.test(draft);
-  }
-  function safeChat(say, heard, medicineName = null) {
-    const said = String(say ?? "").trim();
-    if (!said || ADVICE.test(said)) return false;
-    const allowed = new Set(numbers(heard));
-    if (numbers(said).some((n) => !allowed.has(n))) return false;
-    const words2 = clean(said).split(" ");
-    return !clean(medicineName ?? "").split(" ").some((w) => w.length >= 4 && words2.includes(w));
-  }
-
   // src/answers.js
   var seg2 = (id, slots = {}) => ({ id, slots });
   var complete = (label, today) => Boolean(label.name && label.expiry) || classify(label.expiry, today) === "expired";
@@ -3496,6 +3424,243 @@ var VoAICore = (() => {
     return seg2("more.said_some");
   }
 
+  // src/turns.js
+  var MAX_WAITING = 3;
+  var MOVE_WAIT_MS = 3e3;
+  var isReply = (said) => Boolean(isConfirm(said) || acknowledgement(said)) || clean(said).split(" ").length <= 2 && isNo(said) && route(said).name === "unknown";
+  var goesFirst = (said) => ["identify", "dose", "safety"].includes(route(said).name);
+  var isUrgent = ({ name, aspect }) => name === "safety" && ["emergency", "unwell"].includes(aspect);
+  function createTurns(hub, respond) {
+    const { ports, state } = hub;
+    const questionsQueue = [];
+    let current = null;
+    let serving = null;
+    let heard = null;
+    let reply = null;
+    let overflow = false;
+    let busy = null;
+    let moving = null;
+    let after = null;
+    const asking = () => state.risk ?? state.offer;
+    function tag() {
+      const question = asking();
+      if (question && question.speaker === void 0) question.speaker = serving;
+    }
+    function dropQueue() {
+      questionsQueue.length = 0;
+      reply = null;
+      after = null;
+      overflow = false;
+    }
+    async function whileBusy(turn, work) {
+      busy = turn;
+      try {
+        await work();
+      } finally {
+        if (turn === state.turn) {
+          busy = null;
+          state.warning = null;
+          await next();
+        }
+      }
+    }
+    function take({ utterance, speaker, voice }) {
+      tag();
+      serving = speaker;
+      heard = voice;
+      const turn = state.turn += 1;
+      ports.stopSpeaking();
+      stop(ports);
+      state.cancelTimer?.();
+      state.cancelTimer = null;
+      return whileBusy(turn, () => respond(utterance, turn));
+    }
+    function takeAfter() {
+      const entry2 = after;
+      after = null;
+      return takeNow(entry2);
+    }
+    async function heardOut(speaking) {
+      const turn = state.turn;
+      state.warning = turn;
+      const result = await speaking;
+      if (state.turn !== turn) return result;
+      state.warning = null;
+      if (!after) return result;
+      await takeAfter();
+      return "cancelled";
+    }
+    function next() {
+      if (after) return takeAfter();
+      const held = reply;
+      reply = null;
+      if (held && held.asked === asking()) return take(held.entry);
+      if (!questionsQueue.length) return void 0;
+      if (overflow) {
+        overflow = false;
+        state.notice = [state.notice, renderSegments([seg2("queue.full")], state.lang)].filter(Boolean).join(" ");
+      }
+      let at2 = questionsQueue.findIndex((entry3) => goesFirst(entry3.utterance.text));
+      const jumped = at2 >= 0;
+      if (!jumped) at2 = Math.max(0, questionsQueue.findIndex((entry3) => entry3.speaker === current));
+      const [entry2] = questionsQueue.splice(at2, 1);
+      if (!jumped) current = entry2.speaker;
+      return take(entry2);
+    }
+    function takeNow(entry2) {
+      current = entry2.speaker;
+      return take(entry2);
+    }
+    async function hear({ text = "", sttLang = null, probability = null, speaker = null } = {}) {
+      const said = text.trim();
+      const utterance = { text: said, sttLang, probability };
+      const name = parseCommand(said);
+      if (name === "show_camera" || name === "back_to_answer") return ports.panel?.(name);
+      const entry2 = { utterance, speaker: speaker ?? current, voice: speaker };
+      const meant = route(said);
+      if (name || isUrgent(meant)) {
+        if (state.warning === state.turn && meant.aspect !== "emergency") {
+          if (!after || !isUrgent(route(after.utterance.text))) {
+            dropQueue();
+            after = entry2;
+          }
+          return void 0;
+        }
+        dropQueue();
+        return takeNow(entry2);
+      }
+      const answering = Boolean(said) && isReply(said);
+      tag();
+      if (answering && speaker && asking()?.speaker && speaker !== asking().speaker) return void 0;
+      if (answering && !asking()) {
+        if (state.task) entry2.speaker = serving;
+        else if (moving === state.turn) return void 0;
+      }
+      if (busy !== state.turn || moving === state.turn) return takeNow(entry2);
+      if (!said) return void 0;
+      if (answering) {
+        if (state.risk?.heardTurn === state.turn) return takeNow(entry2);
+        if (state.risk ? state.risk.asked : state.offer) reply = { entry: entry2, asked: asking() };
+        return void 0;
+      }
+      const mine = questionsQueue.filter((e) => e.speaker === entry2.speaker);
+      if (mine.length >= MAX_WAITING) {
+        overflow = true;
+        const other = goesFirst(said) && mine.findLast((e) => !goesFirst(e.utterance.text));
+        if (!other) return void 0;
+        questionsQueue.splice(questionsQueue.indexOf(other), 1);
+      }
+      questionsQueue.push(entry2);
+      return void 0;
+    }
+    async function moveWait() {
+      const turn = state.turn;
+      moving = turn;
+      await ports.sleep(MOVE_WAIT_MS);
+      if (moving === turn) moving = null;
+    }
+    const otherVoice = () => Boolean(asking()?.speaker && heard && heard !== asking().speaker);
+    return { hear, whileBusy, moveWait, dropQueue, heardOut, otherVoice, questionsWaiting: () => questionsQueue.length > 0 };
+  }
+
+  // src/agent.js
+  var MUST_SAY = /* @__PURE__ */ new Set([
+    "warn.expired",
+    "notice.week",
+    "notice.month",
+    "safety.emergency",
+    "dial.trying",
+    "dial.manual",
+    "help.unwell",
+    "doctor.now",
+    "id.confirm_doctor",
+    "dose.printed",
+    "dose.none",
+    "dose.withheld",
+    "rec.none",
+    "safety.printed",
+    "safety.ask",
+    "safety.cannot_tell",
+    "more.advise",
+    "took.ack",
+    "risk.question",
+    "risk.reask",
+    "retry.final",
+    "retry.no_expiry",
+    "cloud.blocked"
+  ]);
+  var TOPICS = {
+    identify: ["identify", "all"],
+    expiry: ["identify", "expiry"],
+    dosage: ["dose", null],
+    count: ["identify", "count"],
+    composition: ["identify", "composition"],
+    description: ["identify", "describe"],
+    read_all: ["identify", "text"],
+    nutrition: ["identify", "nutrition"],
+    warnings: ["safety", "warnings"],
+    which_to_take: ["safety", "which_take"],
+    took_one: ["safety", "took"],
+    took_more: ["safety", "took_more"],
+    detail: ["identify", "detail"],
+    shelf: ["identify", "shelf"]
+  };
+  var COMMANDS2 = /* @__PURE__ */ new Set(["start_over", "back", "later", "continue", "take_photo", "open_settings", "next"]);
+  var LANGS = new Set(Object.keys(LANGUAGES));
+  function fromAction(action) {
+    const args = action?.args ?? {};
+    switch (action?.name) {
+      case "read_medicine": {
+        const topic = TOPICS[args.topic];
+        if (!topic) return null;
+        const detail = typeof args.detail === "string" && args.detail.trim() ? { detail: args.detail.trim() } : {};
+        const medicine = typeof args.medicine === "string" && args.medicine.trim() ? { medicine: args.medicine.trim() } : {};
+        return { intent: { name: topic[0], aspect: topic[1] }, ...detail, ...medicine, ...args.topic === "shelf" ? { shelf: true } : {} };
+      }
+      case "answer_question":
+        return ["yes", "no"].includes(args.answer) ? { answer: args.answer } : null;
+      case "get_help":
+        return ["emergency", "unwell"].includes(args.kind) ? { intent: { name: "safety", aspect: args.kind } } : null;
+      case "set_language":
+        return LANGS.has(args.language) ? { language: args.language } : null;
+      case "app_command":
+        return COMMANDS2.has(args.command) ? { command: args.command } : null;
+      case "describe_surroundings":
+        return typeof args.question === "string" && args.question.trim() ? { intent: { name: "scene", aspect: null }, text: args.question } : null;
+      default:
+        return null;
+    }
+  }
+  var toAscii = (text) => String(text ?? "").replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/g, (d) => String(d.charCodeAt(0) - 6 & 15));
+  var numbers = (text) => (toAscii(text).match(/\d+/g) ?? []).map(Number).sort((a, b) => a - b);
+  var ADVICE = new RegExp(`\\b(\\d+\\s*(mg|mcg|ml)|dos(e|es|age)|safe to take)\\b|खुराक|डोज़|మోతాదు|డోస్|ಡೋಸ್|ಪ್ರಮಾಣ|${WORDS.advice}`, "iu");
+  var datesIn = (segments, lang) => segments.filter((s) => s.slots?.month && s.slots?.year).map((s) => formatDate(s.slots, lang));
+  function keepsFacts(draft, reply, { mustSay = [], dates = [], allowed = [] } = {}) {
+    const said = String(reply ?? "").trim();
+    if (!said) return false;
+    const have = numbers(said);
+    const need = numbers(draft);
+    const extra = [...have];
+    for (const n of need) {
+      const at2 = extra.indexOf(n);
+      if (at2 < 0) return false;
+      extra.splice(at2, 1);
+    }
+    const printed = /* @__PURE__ */ new Set([...need, ...allowed]);
+    if (extra.some((n) => !printed.has(n))) return false;
+    if (!dates.every((d) => said.includes(d)) || !mustSay.every((s) => said.includes(s))) return false;
+    if (mustSay.length && draft.startsWith(mustSay[0]) && !said.startsWith(mustSay[0])) return false;
+    return !ADVICE.test(said) || ADVICE.test(draft);
+  }
+  function safeChat(say, heard, medicineName = null) {
+    const said = String(say ?? "").trim();
+    if (!said || ADVICE.test(said)) return false;
+    const allowed = new Set(numbers(heard));
+    if (numbers(said).some((n) => !allowed.has(n))) return false;
+    const words2 = clean(said).split(" ");
+    return !clean(medicineName ?? "").split(" ").some((w) => w.length >= 4 && words2.includes(w));
+  }
+
   // src/agent-client.js
   var DIALOG_SIZE = 12;
   var WORD_HISTORY = 4;
@@ -3519,10 +3684,15 @@ var VoAICore = (() => {
       const allowed = numbers(mesh.join(" "));
       return reply?.say && keepsFacts(draft, reply.say, { mustSay, dates: datesIn(segments, state.lang), allowed }) ? reply.say : draft;
     }
-    const speak = async (segments, onStart) => sayText(await words2(segments), onStart);
+    async function speak(segments, onStart) {
+      const { turn } = state;
+      const text = await words2(segments);
+      return turn === state.turn ? sayText(text, onStart) : "cancelled";
+    }
     async function prompt(segments, patch, cue) {
       const { turn } = state;
       const text = await words2(segments);
+      if (turn !== state.turn) return "cancelled";
       show({ ...patch, spoken: text });
       return sayCued(text, cue, turn);
     }
@@ -3650,7 +3820,7 @@ var VoAICore = (() => {
       if (draft.aspect === "count" && count !== null) told.add("count");
     }
     function readyOffer(draft, verdict, label, count) {
-      if (state.risk || state.task || verdict.expired === true || verdict.requiresConfirmation) return null;
+      if (state.risk || state.task || hub.questionsWaiting() || verdict.expired === true || verdict.requiresConfirmation) return null;
       const told = new Set(state.told);
       noteTold(told, draft, label, count);
       const available = { all: Boolean(label?.name), expiry: Boolean(label?.expiry) };
@@ -3658,7 +3828,7 @@ var VoAICore = (() => {
     }
     async function offerNext(label, turn) {
       const verdict = state.lastVerdict;
-      const blocked = () => stale(turn) || state.risk || state.task;
+      const blocked = () => stale(turn) || state.risk || state.task || hub.questionsWaiting();
       if (blocked() || !verdict || verdict.expired === true || verdict.requiresConfirmation) return;
       const available = { all: Boolean(label?.name), expiry: Boolean(label?.expiry) };
       let next = ["all", "expiry"].find((aspect) => available[aspect] && !state.told.has(aspect));
@@ -3686,12 +3856,13 @@ var VoAICore = (() => {
       const begun = () => {
         if (stale(turn) || state.risk !== risk) return;
         risk.asked = true;
+        risk.heardTurn = turn;
         update({ risk: true });
       };
       const result = await hub.speak([seg2(id, { name: risk.name })], begun);
       if (stale(turn) || result === "cancelled" || state.risk !== risk) return;
       begun();
-      state.cancelTimer = ports.timer(RISK_WAIT_MS, () => repeatRisk());
+      state.cancelTimer = ports.timer(RISK_WAIT_MS, () => hub.whileBusy(state.turn, repeatRisk));
     }
     async function repeatRisk() {
       const risk = state.risk;
@@ -3737,7 +3908,6 @@ var VoAICore = (() => {
   }
 
   // src/task-flows.js
-  var MOVE_WAIT_MS = 3e3;
   var MAX_ATTEMPTS = 3;
   var DIRECTIONS = ["left", "right", "up", "down"];
   var moveHaptic = (action) => DIRECTIONS.includes(action) ? "move" : ["closer", "farther"].includes(action) ? "distance" : "turn_over";
@@ -3793,7 +3963,7 @@ var VoAICore = (() => {
         }
         await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
         if (stale(turn)) return;
-        await ports.sleep(MOVE_WAIT_MS);
+        await hub.moveWait();
       }
     }
     async function takePhoto(turn) {
@@ -3819,21 +3989,29 @@ var VoAICore = (() => {
       if (task.last) {
         await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
         if (stale(turn)) return;
-        await ports.sleep(MOVE_WAIT_MS);
+        await hub.moveWait();
       }
       return retry(task, turn);
     }
     async function readAll(turn, ctx) {
-      let label = hub.remembered()?.reading;
+      const known = hub.remembered();
+      let label = known?.reading;
+      let start = ctx.textStart ?? 0;
+      if (label?.texts?.length) {
+        hub.look(ctx.asked);
+        label = (await hub.capture()).reading;
+        if (stale(turn)) return;
+        if (hub.remembered() !== known) start = 0;
+      }
       if (!label?.texts?.length) {
         hub.look(ctx.asked);
         const read = await hub.readWithBudget(turn);
         if (stale(turn)) return;
         label = read.reading;
       }
-      const { segments, next } = textAnswer(label, ctx.textStart ?? 0);
+      const { segments, next } = textAnswer(label, start);
       await hub.deliver({ intent: "identify", aspect: "text", medicine: true, segments }, label, turn, ctx);
-      if (stale(turn) || state.risk || next === null) return;
+      if (stale(turn) || state.risk || next === null || hub.questionsWaiting()) return;
       const more = await hub.words([seg2("text.more")]);
       if (stale(turn) || state.risk) return;
       state.offer = { aspect: "text", friendly: true, start: next };
@@ -3932,7 +4110,6 @@ var VoAICore = (() => {
   }
 
   // src/assistant.js
-  var MOVE_WAIT_MS2 = 3e3;
   var MEMORY_SIZE = 20;
   var TASK_SCREENS = ["reading", "2", "3", "4", "5", "5b", "5c"];
   var OWN_CAMERA = ["2", "5", "5b", "5c"];
@@ -3960,7 +4137,7 @@ var VoAICore = (() => {
       // the language speech recognition is set to; null while it detects automatically
       spoken: lang,
       // the language the user speaks; lang is the one we answer in, which is Hindi when the spoken one cannot be voiced
-      told: /* @__PURE__ */ new Set(),
+      toldFallback: /* @__PURE__ */ new Set(),
       // spoken languages already told that Hindi stands in
       notice: "",
       // that notice, waiting to be spoken in front of the next answer (one voice request, not two)
@@ -4020,15 +4197,19 @@ var VoAICore = (() => {
     const sayText = (text, onStart) => {
       remember("assistant", text);
       ports.using("spoken_replies");
-      const notice = state.holdNotice ? "" : state.notice;
-      state.notice = state.holdNotice ? state.notice : "";
+      const warning = renderSegments([seg2("warn.expired")], state.lang);
+      const held = state.holdNotice || text.startsWith(warning);
+      const notice = held ? "" : state.notice;
+      state.notice = held ? state.notice : "";
       const said = ports.say(notice ? `${notice} ${text}` : text, state.lang, onStart);
-      return notice ? Promise.resolve(said).then((result) => {
+      const spoken = notice ? Promise.resolve(said).then((result) => {
         if (result === "cancelled" && !state.notice) state.notice = notice;
         return result;
       }) : said;
+      return text.includes(warning) ? hub.heardOut(spoken) : spoken;
     };
     const sayCued = async (text, cue, turn = state.turn) => {
+      if (cue === "expired") state.warning = turn;
       if (cue && ports.haptic) {
         await play(ports, cue);
         if (stale(turn)) return "cancelled";
@@ -4046,9 +4227,11 @@ var VoAICore = (() => {
     async function deliver(draft, label, turn, { asked = null, prefix = [], count: count2 = null, offering = false } = {}) {
       const announce = draft.medicine && state.switchedTurn === turn;
       const verdict = evaluate(announce ? { ...draft, segments: [seg2("strip.different"), ...draft.segments] } : draft, label, today());
+      if (verdict.expired === true) state.warning = turn;
       const offer = offering ? readyOffer(draft, verdict, label, count2) : null;
       const offerSegment = offer ? seg2(`confirm.${offer}`) : null;
-      const segments = [...prefix, ...verdict.plan.segments, ...offerSegment ? [offerSegment] : []];
+      const lead = verdict.plan.segments.findIndex((s) => s.id === "warn.expired") + 1;
+      const segments = [...verdict.plan.segments.slice(0, lead), ...prefix, ...verdict.plan.segments.slice(lead), ...offerSegment ? [offerSegment] : []];
       const text = await words2(segments, draft.intent, offerSegment ? [offerSegment] : []);
       if (stale(turn)) return;
       const emergency = draft.aspect === "emergency";
@@ -4104,7 +4287,6 @@ var VoAICore = (() => {
     async function medicine(intent, turn, ctx) {
       const known = remembered();
       if (known && complete(known.reading, today()) && !namesAnotherMedicine(ctx.text, known.reading)) {
-        if (ctx.fromOffer) return finishMedicine(intent, known.reading, turn, ctx);
         look(ctx.asked);
         const glance = await capture();
         if (stale(turn)) return;
@@ -4124,7 +4306,12 @@ var VoAICore = (() => {
       const known = remembered();
       if (known?.counting) await known.counting;
       if (stale(turn)) return;
-      if (known && typeof known.count === "number" && complete(known.reading, today())) {
+      if (known && !known.unread) {
+        look(ctx.asked);
+        await capture();
+        if (stale(turn)) return;
+      }
+      if (known && state.label === known && typeof known.count === "number" && complete(known.reading, today())) {
         const fresh = countFrom(await countOnce(), known.reading);
         if (stale(turn)) return;
         if (fresh && fresh.n !== known.count) {
@@ -4156,7 +4343,7 @@ var VoAICore = (() => {
         const request = several ? { cue: "one_strip", segments: [seg2("count.one_strip")] } : needTotal ? { cue: "show_print", segments: [seg2("count.need_total", { empty: result.empty })] } : COUNT_REQUEST_FOR[result?.problem]?.() ?? COUNT_REQUEST_FOR[result?.why]?.() ?? { cue: "show_strip", segments: [seg2("count.show_strip")] };
         await prompt(request.segments, { screen: "5", tone: "blur", asked: ctx.asked, cue: request.cue }, COUNT_HAPTIC[request.cue]);
         if (stale(turn)) return;
-        await ports.sleep(MOVE_WAIT_MS2);
+        await hub.moveWait();
         if (stale(turn)) return;
         if (needTotal) await capture();
         else result = await countOnce();
@@ -4196,7 +4383,11 @@ var VoAICore = (() => {
     }
     async function safety(intent, turn, ctx) {
       if (intent.aspect === "emergency") {
-        const opened = ports.dial("108");
+        let opened = false;
+        try {
+          opened = ports.dial("108");
+        } catch {
+        }
         return urgent("emergency", [seg2("safety.emergency"), seg2(opened ? "dial.trying" : "dial.manual")], turn, ctx);
       }
       if (intent.aspect === "unwell") return urgent("unwell", [seg2("help.unwell")], turn, ctx);
@@ -4292,6 +4483,13 @@ var VoAICore = (() => {
     }
     const taskOpen = () => Boolean(state.risk || state.task || !state.view.final && ["reading", "2", "5", "5b", "5c", "5d"].includes(state.view.screen));
     async function command(name, turn) {
+      hub.dropQueue();
+      if (name === "stop") {
+        state.task = null;
+        state.offer = null;
+        if (OWN_CAMERA.includes(state.view.screen) || state.view.screen === "reading") show({ screen: "1" }, { remember: false });
+        return;
+      }
       if (name === "start_over") {
         Object.assign(state, {
           risk: null,
@@ -4306,6 +4504,7 @@ var VoAICore = (() => {
           cloudHistory: { scene: [], general: [] },
           followUp: null,
           told: /* @__PURE__ */ new Set(),
+          toldFallback: /* @__PURE__ */ new Set(),
           notice: "",
           dialog: [],
           shelf: /* @__PURE__ */ new Map()
@@ -4346,8 +4545,8 @@ var VoAICore = (() => {
       state.spoken = spoken;
       state.lang = replyLanguage(spoken);
       await loadReplyText(state.lang);
-      if (state.lang === spoken || state.told.has(spoken)) return [];
-      state.told.add(spoken);
+      if (state.lang === spoken || state.toldFallback.has(spoken)) return [];
+      state.toldFallback.add(spoken);
       return [seg2("lang.fallback")];
     }
     async function setLanguage(code, turn) {
@@ -4370,15 +4569,8 @@ var VoAICore = (() => {
       await sayText(say);
       if (task && state.task === task && !stale(turn)) return retry(task, turn);
     }
-    async function hear({ text = "", sttLang = null, probability = null } = {}) {
-      const said = text.trim();
+    async function respond({ text: said, sttLang, probability }, turn) {
       const name = parseCommand(said);
-      if (name === "show_camera" || name === "back_to_answer") return ports.panel?.(name);
-      const turn = state.turn += 1;
-      ports.stopSpeaking();
-      stop(ports);
-      state.cancelTimer?.();
-      state.cancelTimer = null;
       if (name) return command(name, turn);
       const named2 = route(said);
       if (named2.name === "language") return setLanguage(namedLanguage(said), turn);
@@ -4390,7 +4582,7 @@ var VoAICore = (() => {
           state.speechLang = state.spoken;
           ports.setSpeechLanguage?.(state.spoken);
         }
-        if (notice.length) state.notice = renderSegments(notice, state.lang);
+        if (notice.length) state.notice = [state.notice, renderSegments(notice, state.lang)].filter(Boolean).join(" ");
       }
       const decision = urgent2 || !said ? null : await decide(said);
       state.heard = said;
@@ -4403,8 +4595,9 @@ var VoAICore = (() => {
       const yes = decision?.answer ? decision.answer === "yes" : null;
       const shelved = shelfQuestion(intent, decision, said);
       const notARequest = !shelved && ["unknown", "yes", "no", "acknowledge"].includes(intent.name);
+      const forHelp = isUrgent(intent);
       if (state.risk) {
-        if (state.risk.asked && (yes ?? confirmsRisk(said))) {
+        if (!forHelp && state.risk.asked && !hub.otherVoice() && (yes ?? confirmsRisk(said))) {
           state.risk = null;
           state.unclear = 0;
           show({ screen: "1" });
@@ -4417,10 +4610,10 @@ var VoAICore = (() => {
       if (state.offer) {
         const { aspect, friendly, start } = state.offer;
         state.offer = null;
-        if (yes ?? agrees(said)) {
+        if (!forHelp && !hub.otherVoice() && (yes ?? agrees(said))) {
           state.unclear = 0;
           const wanted = aspect === "dose" ? { name: "dose", aspect: null } : { name: "identify", aspect };
-          if (friendly) return answer(wanted, turn, { ...ctx, fromOffer: true, textStart: start });
+          if (friendly) return answer(wanted, turn, { ...ctx, textStart: start });
           return answer(wanted, turn, { ...ctx, prefix: [seg2("heard.you_said", { text: said })] });
         }
         if (friendly && notARequest) return speak([seg2("offer.declined")]);
@@ -4441,8 +4634,7 @@ var VoAICore = (() => {
         return speak([seg2("ack")]);
       }
       if (intent.name === "unknown" || intent.name === "yes") return unclear(said, turn);
-      const isUrgent = intent.name === "safety" && ["emergency", "unwell"].includes(intent.aspect);
-      if (state.unclear && !isUrgent) ctx.prefix = [seg2("heard.you_said", { text: said.replace(/[.?!]+$/, "") })];
+      if (state.unclear && !forHelp) ctx.prefix = [seg2("heard.you_said", { text: said.replace(/[.?!]+$/, "") })];
       state.unclear = 0;
       state.task = null;
       state.paused = null;
@@ -4454,10 +4646,11 @@ var VoAICore = (() => {
       return false;
     }
     Object.assign(hub, { MEDICINE_ASPECTS, deliver, finishMedicine, look });
+    Object.assign(hub, createTurns(hub, respond));
     return {
-      hear,
+      hear: hub.hear,
       allowCloud,
-      say: (id) => speak([seg2(id)]),
+      say: (id) => state.warning === state.turn ? Promise.resolve() : speak([seg2(id)]),
       view: () => state.view,
       memorySize: () => state.memory.length
     };
@@ -4493,6 +4686,7 @@ var VoAICore = (() => {
 
   // src/echo.js
   function isEcho(heard, speaking) {
+    if (parseCommand(heard) === "stop") return false;
     const words2 = clean(heard).split(" ").filter(Boolean);
     const own = new Set(clean(speaking).split(" ").filter(Boolean));
     if (!words2.length || !own.size) return false;
