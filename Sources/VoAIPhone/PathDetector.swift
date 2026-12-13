@@ -34,6 +34,7 @@ actor PathDetector {
             ("Data/com.apple.CoreML/model.mlmodel", "3d3666837fe990d3948308e417949864b5c2ab0dd9f21091c755c8effa005c40"),
             ("Data/com.apple.CoreML/weights/weight.bin", "8e0a22ecc1921f81611864434714ae1989f3e992ec04994ed22a8ead6deccce7"),
         ]),
+        Model(file: "PotholeDetector.mlmodel", checks: [("", "e9df3fe0055647f47c7ee2f2aa16ec3e523cc74baa8481d1d74779ae240bb875")]),
     ]
     private var loaded: [VNCoreMLModel] = []
     private var loading: Task<[VNCoreMLModel], Never>?
@@ -77,22 +78,22 @@ actor PathDetector {
 
     /// What is in one upright frame, with boxes from the top left.
     func look(in pixels: Pixels) -> PathSeen {
-        guard loaded.count >= 2 else { return PathSeen() }
-        let objects = VNCoreMLRequest(model: loaded[0]), surfaces = VNCoreMLRequest(model: loaded[1])
-        let potholes = loaded.dropFirst(2).map { VNCoreMLRequest(model: $0) } // none when the build has no pothole model
+        guard loaded.count == 3 else { return PathSeen() }
+        let objects = VNCoreMLRequest(model: loaded[0]), surfaces = VNCoreMLRequest(model: loaded[1]), potholes = VNCoreMLRequest(model: loaded[2])
         objects.imageCropAndScaleOption = .scaleFit // a tall frame is not squashed
         surfaces.imageCropAndScaleOption = .scaleFill // the whole frame, so a cell of the mask is a place in it
-        potholes.forEach { $0.imageCropAndScaleOption = .scaleFit }
+        potholes.imageCropAndScaleOption = .scaleFit
         let picture = VNClassifyImageRequest()
-        guard (try? VNImageRequestHandler(cvPixelBuffer: pixels.buffer).perform([objects, surfaces, picture] + potholes)) != nil else { return PathSeen() }
-        let found = ([objects] + potholes).flatMap { $0.results ?? [] }.compactMap { $0 as? VNRecognizedObjectObservation }.compactMap { seen -> PathObject? in
+        guard (try? VNImageRequestHandler(cvPixelBuffer: pixels.buffer).perform([objects, surfaces, potholes, picture])) != nil else { return PathSeen() }
+        let found = ((objects.results ?? []) + (potholes.results ?? [])).compactMap { $0 as? VNRecognizedObjectObservation }.compactMap { seen -> PathObject? in
             guard let label = seen.labels.first, PathGeometry.isObstacle(label.identifier) else { return nil }
             let box = seen.boundingBox // Vision counts from the bottom left
             return PathObject(name: label.identifier, score: Double(seen.confidence),
                               box: .init(x: box.minX, y: 1 - box.maxY, w: box.width, h: box.height))
         }
         let stairs = (picture.results ?? []).contains { $0.identifier == "stairs" && $0.confidence >= 0.7 }
-        return PathSeen(objects: found, scene: Self.scene(surfaces), stairs: stairs)
+        let scene = Self.scene(surfaces)
+        return PathSeen(objects: PathGeometry.potholesOnGround(found, scene: scene), scene: scene, stairs: stairs)
     }
 
     private static func scene(_ request: VNCoreMLRequest) -> PathScene? {

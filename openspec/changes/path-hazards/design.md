@@ -23,7 +23,13 @@ Plain English: seen from the top, stairs are often not coloured as stairs, but t
 
 ### D4. A small pothole detector, trained for this app (Agreed)
 `Create ML object detector <- "road damage" v3, Roboflow Universe, CC BY 4.0, 582 training photos ; committed to the repo`
-Plain English: no ready model knows potholes. This one is trained on a few hundred road photos, so it will miss some.
+Plain English: no ready model knows potholes. This one is trained on a few hundred road photos, so it will miss some
+(66% mean average precision at 50% overlap on the set's 80 held-back photos).
+
+### D5. A pothole only on open ground (Agreed)
+`keep a pothole box iff >= 70% of its mask cells are road, pavement, earth, gravel, sand or water`
+Plain English: the training photos were all potholes, so the detector alone also reports them on walls, stairs and bags. The
+mask knows where the road is.
 
 ## High-level architecture flow
 ```

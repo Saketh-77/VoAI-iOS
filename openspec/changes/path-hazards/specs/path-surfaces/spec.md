@@ -24,8 +24,12 @@ On the path screen the app SHALL report a wall, stairs, a door, a box, a pot or 
 - **THEN** it is reported as a box, pot or bag
 
 ### Requirement: Potholes
-The app SHALL report a pothole its pothole detector finds in the walking line, on the ground.
+The app SHALL report a pothole its pothole detector finds in the walking line, on the ground, only when most of the detection is open ground.
 
 #### Scenario: Pothole ahead
 - **WHEN** the detector finds a pothole 3 metres ahead
 - **THEN** a pothole is reported at about 3 metres, on the ground
+
+#### Scenario: Not on the ground
+- **WHEN** the detector finds a pothole on a wall or on stairs
+- **THEN** nothing is reported

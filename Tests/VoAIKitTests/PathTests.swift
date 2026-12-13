@@ -271,4 +271,19 @@ private func found(_ scene: PathScene, stairsNamed: Bool = false) -> [PathHazard
         let hole = placed([box("pothole", metres: 3, left: -0.2, right: 0.2, height: 0.05)])
         #expect(hole.first?.label == "pothole" && hole.first?.plane == "ground")
     }
+
+    @Test func aPotholeCountsOnlyOnOpenGround() {
+        let hole = box("pothole", metres: 3, left: -0.3, right: 0.3, height: 0.1)
+        let cells = { (kind: UInt8) in PathScene(width: side, height: side, classes: [UInt8](repeating: kind, count: side * side)) }
+        #expect(PathGeometry.potholesOnGround([hole], scene: cells(149)).count == 1) // road
+        #expect(PathGeometry.potholesOnGround([hole], scene: cells(199)).isEmpty) // wall
+        #expect(PathGeometry.potholesOnGround([hole], scene: cells(161)).isEmpty) // stairs
+        #expect(PathGeometry.potholesOnGround([hole], scene: nil).isEmpty)
+        let chair = box("chair", metres: 3, left: -0.3, right: 0.3)
+        #expect(PathGeometry.potholesOnGround([chair], scene: nil) == [chair])
+        for x in [-0.5, 1.2] { // wholly outside the frame
+            let out = PathObject(name: "pothole", score: 0.9, box: .init(x: x, y: 0.8, w: 0.2, h: 0.1))
+            #expect(PathGeometry.potholesOnGround([out], scene: cells(149)).isEmpty)
+        }
+    }
 }

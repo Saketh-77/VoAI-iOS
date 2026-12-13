@@ -91,6 +91,30 @@ public enum PathGeometry {
         ("box", [100], 0.15), ("pot", [86], 0.15), ("bag", [31], 0.15),
     ]
     static let stairsClass: UInt8 = 161
+    /// Road, gravel, sand, puddle, pavement and earth: where a pothole can be.
+    static let openGround: Set<UInt8> = [125, 149, 154, 178, 191, 194]
+
+    /// The pothole detector has only ever seen potholes, so it also "finds" them on walls, stairs and bags. A find is
+    /// kept only when most of its box is open ground.
+    public static func potholesOnGround(_ objects: [PathObject], scene: PathScene?) -> [PathObject] {
+        objects.filter { object in
+            guard object.name == "pothole" else { return true }
+            guard let scene, object.box.w < 0.9 || object.box.h < 0.9 else { return false }
+            // The detector's box can reach, or lie wholly, outside the frame.
+            let cells = { (from: Double, size: Double, count: Int) in
+                let first = min(count, max(0, Int(from * Double(count))))
+                return first..<max(first, min(count, Int(((from + size) * Double(count)).rounded(.up))))
+            }
+            var ground = 0, all = 0
+            for y in cells(object.box.y, object.box.h, scene.height) {
+                for x in cells(object.box.x, object.box.w, scene.width) {
+                    all += 1
+                    if openGround.contains(scene.classes[y * scene.width + x]) { ground += 1 }
+                }
+            }
+            return all > 0 && ground * 10 >= all * 7
+        }
+    }
 
     public static func isObstacle(_ name: String) -> Bool { obstacles.contains(name.lowercased()) }
 
