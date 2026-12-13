@@ -136,10 +136,11 @@ final class PathWatcher {
             let held = pose // the tilt the frame was taken with
             let fov = await needs.camera.verticalFieldOfView()
             guard let pixels = await needs.camera.pixels() else { continue }
-            let objects = await PathDetector.shared.objects(in: pixels)
+            let seen = await PathDetector.shared.look(in: pixels)
             guard !Task.isCancelled else { return }
             let done = Self.now()
-            let found = tracks.number(PathGeometry.hazards(objects, pose: held, verticalFOV: fov, aspect: pixels.aspect), at: done)
+            let surfaces = seen.scene.map { PathGeometry.surfaces($0, stairsNamed: seen.stairs, pose: held, verticalFOV: fov, aspect: pixels.aspect) }
+            let found = tracks.number(PathGeometry.hazards(seen.objects, surfaces: surfaces ?? [], pose: held, verticalFOV: fov, aspect: pixels.aspect), at: done)
             send(found, limits: brightness < Self.dark && torchLit ? .init(dark: true) : nil)
             closeAsked(found: found.count, at: done, reason: "done")
             // For the server's log: how fast the phone looks. No picture, only numbers.

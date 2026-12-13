@@ -143,6 +143,6 @@ private func fixture() throws -> (WebAnswers, [[String: Any]]) {
 
     @Test func theCoreVersionIsTheOneCommittedHere() throws {
         let version = try String(contentsOf: CoreEngine.resource("Vendor/VERSION"), encoding: .utf8)
-        #expect(version == "v1.7.2\n")
+        #expect(version == "v1.8.0\n")
     }
 }
