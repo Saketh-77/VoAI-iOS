@@ -93,10 +93,29 @@ public final class AppModel {
         torch: { [unowned self] in camera.setTorch($0) },
         keep: { [unowned self] in settings.torchAtStart })
 
+    /// The path camera, on the path screen only (obstacle-alerts).
+    @ObservationIgnored private lazy var pathWatcher = PathWatcher(.init(
+        camera: camera, server: server, engine: { [unowned self] in engine },
+        cameraReady: { [unowned self] in active && cameraOn },
+        cloudOn: { [unowned self] in settings.cloudHelp },
+        keepTorch: { [unowned self] in settings.torchAtStart },
+        log: { [unowned self] in record($0) }))
+
+    /// The path screen's button words, in the reply language: the first of the core's own path sentences, so a
+    /// press is the same event as saying it.
+    public func pathWords(_ kind: String) -> String {
+        let phrase = engine?.sentence("pathphrase.\(kind)", view?.lang ?? "en").split(separator: "|").first.map(String.init) ?? ""
+        return phrase.prefix(1).uppercased() + phrase.dropFirst()
+    }
+
+    /// One of the core's sentences, for the path screen.
+    public func sentence(_ id: String) -> String { engine?.sentence(id, view?.lang ?? "en") ?? "" }
+
     /// Runs while the app is on screen.
     public func run() async {
         // Set here and not in init: SwiftUI may build a model it never shows.
         ReadRequest.arrived = { [weak self] in Task { await self?.readIfAsked() } }
+        LookRequest.arrived = { [weak self] in Task { await self?.lookIfAsked() } }
         guard engine != nil else { return }
         async let watching: Void = watchServer(server) { status in Task { @MainActor in self.apply(status) } }
         async let quiet: Void = holdScreenWhileUsed()
@@ -121,6 +140,17 @@ public final class AppModel {
         listener.resume() // after a call, the system may have stopped it
         if !resting { await listen() }
         await readIfAsked()
+        await lookIfAsked()
+    }
+
+    /// Serves "What's ahead with VoAI": the same as saying "what's ahead" (obstacle-alerts).
+    private func lookIfAsked() async {
+        guard active, cameraOn, LookRequest.pending else { return }
+        LookRequest.pending = false
+        for _ in 0..<30 where !statusKnown { try? await Task.sleep(for: .milliseconds(100)) }
+        guard active else { return }
+        lastHeard = Date()
+        engine?.hear(Utterance("what's ahead"))
     }
 
     /// Serves a shortcut's request once the camera is on: the same as the microphone button's question.
@@ -143,6 +173,7 @@ public final class AppModel {
         speaker.stop()
         stopHaptics()
         light.forget()
+        pathWatcher.stop()
         camera.stop()
         cameraOn = false
         partial = ""
@@ -242,7 +273,7 @@ public final class AppModel {
         resting = false
         lastHeard = Date()
         // Said once a session, so a person who cannot see the screen knows it is ready. A shortcut's read speaks for itself.
-        if !greeted, !ReadRequest.pending { engine?.say("app.ready") }
+        if !greeted, !ReadRequest.pending, !LookRequest.pending { engine?.say("app.ready") }
         greeted = true
     }
 
@@ -298,7 +329,8 @@ public final class AppModel {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(5))
             if speaker.speaking { lastHeard = Date() }
-            keepAwake(Date().timeIntervalSince(lastHeard) < Self.quietSeconds)
+            // The path screen is used while walking, with no words for a long time: it stays on (obstacle-alerts).
+            keepAwake(Date().timeIntervalSince(lastHeard) < Self.quietSeconds || view?.screen == "path")
         }
     }
 
@@ -501,6 +533,9 @@ public final class AppModel {
             }
         }
         ports.log = { [weak self] entry in onMain { self?.record(entry) } }
+        ports.watchPath = { [weak self] mode in
+            await MainActor.run { self?.pathWatcher.watch(mode) ?? false }
+        }
         if Haptics.supported {
             ports.haptic = { [weak self] name, count in
                 onMain {
