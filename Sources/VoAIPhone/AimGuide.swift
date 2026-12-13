@@ -8,7 +8,7 @@ import CoreMotion
 
 @MainActor
 final class AimGuide {
-    private static let longest = Duration.seconds(6), steady = Duration.milliseconds(500), hint = Duration.milliseconds(2500), between = Duration.milliseconds(1500)
+    private static let longest = Duration.seconds(6), steady = Duration.milliseconds(500), cutWait = Duration.seconds(3), hint = Duration.milliseconds(2500), between = Duration.milliseconds(1500)
     #if os(iOS)
     private let motion = CMMotionManager()
     #endif
@@ -23,8 +23,11 @@ final class AimGuide {
     /// Returns when the strip has been centred for half a second, after 6 seconds, or when cancelled. `lost` runs
     /// once if no text has been found after 2.5 seconds, so the person is told what to do. `say` gets the core's
     /// direction lines (haptics D8); a far strip is zoomed into first. The caller sets the zoom back after the photo.
+    /// `arrow` gets the way the medicine should move, for the arrow on the camera window, and `nil` when it is right.
+    /// A strip still cut off by the window's edge 3 seconds after being asked is taken as it is (haptics D9).
     func run(camera: Camera, every: @escaping (String) -> Double?, cue: @escaping (String) -> Void, lost: () -> Void,
-             say: @escaping (String) -> Void, alive: () -> Bool) async {
+             say: @escaping (String) -> Void, arrow: @escaping (String?) -> Void = { _ in }, alive: () -> Bool) async {
+        defer { arrow(nil) }
         turn += 1
         let mine = turn
         startMotion()
@@ -47,6 +50,7 @@ final class AimGuide {
         var centredSince: ContinuousClock.Instant?
         var found = false, hinted = false
         var zoomed = false, spoken: String?, spokenAt: ContinuousClock.Instant?, steadySaid = false
+        var cutSince: ContinuousClock.Instant?
         while mine == turn, alive() {
             guard clock.now - started < Self.longest else { return cue("stuck") }
             guard let frame = await camera.frames(1).first else { return }
@@ -54,7 +58,13 @@ final class AimGuide {
             guard mine == turn, alive() else { return }
             current.name = aimCue(tilt: tilt, box: box)
             if let box, current.name != "tilted" {
-                let direction = aimDirection(box: box)
+                let cut = aimCut(box: box)
+                // Part of the strip is outside the window: bring it in before anything else. Not fixed after asking:
+                // the photo is taken and the reading says what it saw, as before.
+                if cut != nil, let since = cutSince, clock.now - since >= Self.cutWait { return }
+                cutSince = cut == nil ? nil : (cutSince ?? clock.now)
+                let direction = cut ?? aimDirection(box: box)
+                arrow(direction)
                 if direction == "closer", !zoomed {
                     // A far strip: zoom in before asking for it to be brought closer. The next frame is the zoomed one.
                     zoomed = true

@@ -29,6 +29,8 @@ public final class AppModel {
     /// Listening stopped after a quiet spell, until a tap.
     public private(set) var resting = false
     public private(set) var partial = ""
+    /// While aiming, the way the medicine should move, for the arrow over the camera window (haptics D9).
+    public private(set) var aimArrow: String?
     public private(set) var settings = AppSettings.load()
     public let camera = Camera()
 
@@ -351,7 +353,7 @@ public final class AppModel {
     private func guideAim() async {
         guard Haptics.supported, cameraOn, let engine else { return }
         while active, speaker.speaking { try? await Task.sleep(for: .milliseconds(100)) }
-        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, lost: { engine.say("aim.hint") }, say: { engine.say($0) }, alive: { self.active })
+        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, lost: { engine.say("aim.hint") }, say: { engine.say($0) }, arrow: { self.aimArrow = $0 }, alive: { self.active })
     }
 
     /// Repeats until the reading is done.

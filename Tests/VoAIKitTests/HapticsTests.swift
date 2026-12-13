@@ -50,6 +50,16 @@ private func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
     #expect(aimDirection(box: box(0.3, 0.05, 0.4, 0.2)) == "up")
 }
 
+@Test func aimCutOff() {
+    #expect(aimCut(box: box(0.3, 0.4, 0.4, 0.2)) == nil) // whole
+    #expect(aimCut(box: box(0.3, 0.6, 0.4, 0.4)) == "down") // runs off the top (Vision counts from the bottom)
+    #expect(aimCut(box: box(0.3, 0, 0.4, 0.3)) == "up")
+    #expect(aimCut(box: box(0, 0.4, 0.4, 0.2)) == "right")
+    #expect(aimCut(box: box(0.7, 0.4, 0.3, 0.2)) == "left")
+    #expect(aimCut(box: box(0, 0.4, 1, 0.2)) == "back") // off both sides
+    #expect(aimCue(tilt: 0, box: box(0.3, 0.45, 0.4, 0.55)) == "move") // near the middle but cut off: not centred
+}
+
 @Test func aimsOnlyBeforeAPhotoBeingLinedUp() {
     #expect(aimsBefore(screen: "reading", followUp: false))
     #expect(aimsBefore(screen: "5b", followUp: false))
