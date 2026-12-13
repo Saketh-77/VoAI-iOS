@@ -4,7 +4,6 @@ import Foundation
 public struct AppSettings: Codable, Equatable, Sendable {
     public var speechRate = 1.0
     public var cloudHelp = false // off until the user turns it on
-    public var alwaysListening = true
     public var torchAtStart = false
     public init() {}
 

@@ -21,6 +21,10 @@ A blurred frame is never sent.
 `vDSP_f3x3, vDSP.meanSquare`
 Plain loops over every pixel took seconds in a development build, which is what runs on the phone.
 
+### D5. The torch before the photo (Agreed)
+`mean(frame) < 60 -> torch on, settle 400 ms, aim, photos ; 5 s idle -> torch off`
+Torch after a dark photo wasted that photo. A torch on every photo would glare off foil strips.
+
 ## High-level architecture flow
 ```
 core: capture() --> camera frames --> sharpest two --> /api/ocr  (else Apple Vision) --> core combine --> {reading, quality}

@@ -5,12 +5,37 @@ import AVFoundation
 final class Listener {
     private let engine = AVAudioEngine()
     private(set) var listening = false
+    private var feed: (@Sendable (Data) -> Void)?
+    /// Runs when the microphone stopped by itself and would not start again.
+    var lost: () -> Void = {}
+
+    init() {
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.resume() }
+        }
+        #if os(iOS)
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
+            guard note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.ended.rawValue else { return }
+            MainActor.assumeIsolated {
+                Listener.prepareAudio()
+                self?.resume()
+            }
+        }
+        #endif
+    }
+
+    /// The system stops the engine when the sound route changes or a call takes it: start it again, so that
+    /// "listening" on the screen stays true.
+    func resume() {
+        guard listening, !engine.isRunning, let feed else { return }
+        if !start(audio: feed) { lost() }
+    }
 
     /// The sound system: playing and recording together, cues allowed while recording.
     static func prepareAudio() {
         #if os(iOS)
         let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+        try? session.setCategory(.playAndRecord, mode: .videoChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
         try? session.setActive(true)
         #endif
@@ -58,6 +83,7 @@ final class Listener {
             return false
         }
         listening = true
+        feed = audio
         return true
     }
 

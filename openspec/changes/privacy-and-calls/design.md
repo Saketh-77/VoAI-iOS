@@ -22,7 +22,7 @@ core: dial(number) --> canOpenURL(tel:) --> system call prompt --> true | false
 - `SettingsStore`, `Permissions`, `Dialler`.
 
 ## Data contracts
-Settings: speech speed, cloud help, always listening, torch at start, language.
+Settings: speech speed, cloud help, torch at start, language.
 
 ## Tool schemas
 None.

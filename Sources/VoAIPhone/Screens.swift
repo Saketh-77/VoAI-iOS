@@ -199,7 +199,6 @@ public struct VoAIScreen: View {
         }
         big(text("hearSample"), filled: false) { model.hearSample() }
         toggle("cloudHelp", hint: "cloudHint", \.cloudHelp)
-        toggle("alwaysListening", hint: "alwaysHint", \.alwaysListening)
         toggle("torchAtStart", hint: "torchHint", \.torchAtStart)
     }
 
