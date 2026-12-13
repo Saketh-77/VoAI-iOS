@@ -9,3 +9,5 @@ xcuserdata/
 .swiftpm/
 *.mlmodel
 *.mlmodel.part
+*.mlpackage/
+!Sources/VoAIPhone/Models/PotholeDetector.mlmodel

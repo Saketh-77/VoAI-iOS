@@ -15,6 +15,21 @@ public struct PathObject: Equatable, Sendable {
     public init(name: String, score: Double, box: Box) { self.name = name; self.score = score; self.box = box }
 }
 
+/// The segmentation model's answer for one frame (path-hazards): a class per cell, row by row from the top, over the
+/// whole frame stretched to the grid.
+public struct PathScene: Sendable {
+    public let width, height: Int
+    public let classes: [UInt8]
+    public init(width: Int, height: Int, classes: [UInt8]) { self.width = width; self.height = height; self.classes = classes }
+}
+
+/// Something found by its pixels and not by a box: how far it is and what it spans beside the walking line, in metres.
+public struct PathSpan: Equatable, Sendable {
+    public var name: String
+    public var metres, left, right: Double
+    public init(name: String, metres: Double, left: Double, right: Double) { self.name = name; self.metres = metres; self.left = left; self.right = right }
+}
+
 /// A hazard as the core takes it (`assistant.pathFrame` in VoAI-core's docs/host-ports.md).
 public struct PathHazard: Encodable, Equatable, Sendable {
     public var track: Int
@@ -63,8 +78,19 @@ public enum PathGeometry {
     static let obstacles: Set<String> = [
         "person", "bicycle", "car", "motorbike", "bus", "truck", "train", "dog", "cat", "horse", "sheep", "cow", "elephant",
         "bear", "chair", "sofa", "bed", "diningtable", "pottedplant", "bench", "suitcase", "backpack", "fire hydrant",
-        "stop sign", "parking meter", "toilet", "refrigerator",
+        "stop sign", "parking meter", "toilet", "refrigerator", "pothole",
     ]
+
+    /// Flat on the floor or below it: the core warns of these from 4 metres.
+    static let onGround: Set<String> = ["stairs", "pothole"]
+
+    /// What the segmentation model finds that the object detector cannot: its class numbers (COCO panoptic), and
+    /// the width in metres it must take of the walking line to count. A fence is a wall to someone walking.
+    static let surfaces: [(name: String, classes: Set<UInt8>, width: Double)] = [
+        ("wall", [171, 175, 176, 177, 185, 199], 0.4), ("stairs", [161], 0.3), ("door", [112], 0.4),
+        ("box", [100], 0.15), ("pot", [86], 0.15), ("bag", [31], 0.15),
+    ]
+    static let stairsClass: UInt8 = 161
 
     public static func isObstacle(_ name: String) -> Bool { obstacles.contains(name.lowercased()) }
 
@@ -87,12 +113,11 @@ public enum PathGeometry {
 
     /// Hazards in the corridor, nearest first. `verticalFOV` is the photo's top-to-bottom view angle in radians and
     /// `aspect` its width over height. Tracks are left at 0 for `PathTracks` to fill in.
-    public static func hazards(_ objects: [PathObject], pose: PathPose, verticalFOV: Double, aspect: Double) -> [PathHazard] {
+    public static func hazards(_ objects: [PathObject], surfaces: [PathSpan] = [], pose: PathPose, verticalFOV: Double, aspect: Double) -> [PathHazard] {
         let kept = objects.filter { $0.score >= minScore }
         let focalY = 0.5 / tan(verticalFOV / 2) // in photo heights
         let focalX = focalY / aspect // in photo widths
-        struct Placed { let object: PathObject; let metres, left, right: Double }
-        let placed: [Placed] = kept.compactMap { object in
+        let placed: [PathSpan] = surfaces + kept.compactMap { object in
             let bottom = object.box.y + object.box.h
             // Cut off by the photo's bottom edge: a big thing there is so close that its foot is out of view. It is
             // no farther than the nearest floor the camera can see.
@@ -104,7 +129,7 @@ public enum PathGeometry {
             guard metres <= maxMetres else { return nil }
             let left = (object.box.x - 0.5) / focalX * metres
             let right = (object.box.x + object.box.w - 0.5) / focalX * metres
-            return Placed(object: object, metres: metres, left: left, right: right)
+            return PathSpan(name: coreName(object.name), metres: metres, left: left, right: right)
         }
         return placed.filter { $0.right > -corridorHalf && $0.left < corridorHalf }
             .sorted { $0.metres < $1.metres }
@@ -112,10 +137,49 @@ public enum PathGeometry {
                 let centre = (hazard.left + hazard.right) / 2
                 // Everything at about the same distance can be in the way of a step aside.
                 let near = placed.filter { abs($0.metres - hazard.metres) < 1.5 }
-                return PathHazard(track: 0, label: coreName(hazard.object.name), metres: (hazard.metres * 10).rounded() / 10,
+                return PathHazard(track: 0, label: hazard.name, metres: (hazard.metres * 10).rounded() / 10,
+                                  plane: onGround.contains(hazard.name) ? "ground" : "body",
                                   side: centre < -0.2 ? "left" : centre > 0.2 ? "right" : "centre",
                                   free: freeSide(near.map { ($0.left, $0.right) }))
             }
+    }
+
+    /// Walls, stairs, doors, boxes, pots and bags from the segmentation mask. Each column of the frame says where the
+    /// lowest of one of them meets the floor. `stairsNamed` is the whole-picture classifier saying "stairs": when the
+    /// mask shows none, they are taken to start at the nearest floor in view (mostly stairs seen from above).
+    public static func surfaces(_ scene: PathScene, stairsNamed: Bool = false, pose: PathPose, verticalFOV: Double, aspect: Double) -> [PathSpan] {
+        let focalY = 0.5 / tan(verticalFOV / 2), focalX = focalY / aspect
+        let metresAt = { (bottom: Double) -> Double? in
+            let below = pose.pitchDown + atan((min(bottom, 1) - 0.5) / focalY)
+            guard below > 1.0 * .pi / 180 else { return nil }
+            let metres = holdHeight / tan(below)
+            return metres <= maxMetres ? metres : nil
+        }
+        var found: [PathSpan] = []
+        for surface in Self.surfaces {
+            var columns: [(metres: Double, x: Double)] = []
+            for column in 0..<scene.width {
+                var run = 0, row = scene.height - 1
+                while row >= 0, run < 4 { // four cells together: a speck is not a thing
+                    run = surface.classes.contains(scene.classes[row * scene.width + column]) ? run + 1 : 0
+                    row -= 1
+                }
+                guard run == 4 else { continue }
+                let bottom = Double(row + 5) / Double(scene.height)
+                guard let metres = metresAt(bottom >= 0.98 ? 1 : bottom) else { continue }
+                columns.append((metres, ((Double(column) + 0.5) / Double(scene.width) - 0.5) / focalX * metres))
+            }
+            let inWay = columns.filter { abs($0.x) < corridorHalf }.sorted { $0.metres < $1.metres }
+            let width = inWay.reduce(0) { $0 + $1.metres / focalX / Double(scene.width) }
+            guard width >= surface.width else { continue }
+            let metres = inWay[inWay.count / 4].metres // towards the near edge, past a stray column
+            let across = columns.filter { abs($0.metres - metres) < 1 }.map(\.x)
+            found.append(PathSpan(name: surface.name, metres: metres, left: across.min()!, right: across.max()!))
+        }
+        if stairsNamed, scene.classes.lazy.filter({ $0 == stairsClass }).count * 200 < scene.classes.count, let metres = metresAt(1) {
+            found.append(PathSpan(name: "stairs", metres: metres, left: -corridorHalf, right: corridorHalf))
+        }
+        return found
     }
 
     /// The side the user can step to, past everything in `blocks` (lateral spans in metres), or nil.

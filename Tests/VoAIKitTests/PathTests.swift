@@ -203,3 +203,72 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
         #expect(engine.sentence("path.hold", "en") == "Hold the phone at chest level, facing forward.")
     }
 }
+
+// ---------- Walls, stairs, boxes and the rest, from the segmentation mask (path-hazards) ----------
+
+private let side = 112 // a small mask over the same frame
+
+/// A mask that is floor (190) with blocks painted on it, each `name` meeting the floor `metres` ahead from `left` to `right`.
+private func scene(_ blocks: [(class: UInt8, metres: Double, left: Double, right: Double)]) -> PathScene {
+    let focalY = 0.5 / tan(fov / 2), focalX = focalY / aspect
+    var cells = [UInt8](repeating: 190, count: side * side)
+    for block in blocks {
+        let bottom = min(1, 0.5 + focalY * PathGeometry.holdHeight / block.metres)
+        let columns = [block.left, block.right].map { Int(((0.5 + $0 / block.metres * focalX) * Double(side)).rounded()) }
+        for y in 0..<Int(bottom * Double(side)) {
+            for x in max(0, columns[0])..<min(side, columns[1]) where y > Int(bottom * Double(side)) - 30 { cells[y * side + x] = block.class }
+        }
+    }
+    return PathScene(width: side, height: side, classes: cells)
+}
+
+private func found(_ scene: PathScene, stairsNamed: Bool = false) -> [PathHazard] {
+    let spans = PathGeometry.surfaces(scene, stairsNamed: stairsNamed, pose: level, verticalFOV: fov, aspect: aspect)
+    return PathGeometry.hazards([], surfaces: spans, pose: level, verticalFOV: fov, aspect: aspect)
+}
+
+@Suite struct PathSurfaceTests {
+    @Test func aWallAheadBlocksThePath() {
+        let wall = found(scene([(199, 4, -3, 3)]))
+        #expect(wall.count == 1)
+        #expect(wall[0].label == "wall" && wall[0].free == nil && wall[0].plane == "body")
+        #expect(abs(wall[0].metres - 4) < 0.3)
+    }
+
+    @Test func aWallCloserThanTheFloorInViewIsAtTheNearestFloor() {
+        let wall = found(scene([(171, 1, -1, 1)]))
+        #expect(wall.first?.label == "wall")
+        #expect((wall.first?.metres ?? 9) < 2.1)
+    }
+
+    @Test func aWallBesideThePathIsNotReported() {
+        #expect(found(scene([(199, 4, 0.8, 2)])).isEmpty)
+    }
+
+    @Test func stairsAreOnTheGround() {
+        let stairs = found(scene([(161, 3, -1, 1)]))
+        #expect(stairs.first?.label == "stairs" && stairs.first?.plane == "ground")
+    }
+
+    @Test func cardboardPotAndBag() {
+        #expect(found(scene([(100, 4, -0.3, 0.3)])).first?.label == "box")
+        #expect(found(scene([(86, 3, -0.2, 0.2)])).first?.label == "pot")
+        #expect(found(scene([(31, 3, -0.2, 0.2)])).first?.label == "bag")
+    }
+
+    @Test func aSpeckIsNothing() {
+        #expect(found(scene([(199, 4, 0, 0.05)])).isEmpty)
+    }
+
+    @Test func stairsNamedByTheWholePictureStartAtTheNearestFloor() {
+        let stairs = found(scene([]), stairsNamed: true)
+        #expect(stairs.first?.label == "stairs" && (stairs.first?.metres ?? 9) < 2.1)
+        #expect(found(scene([]), stairsNamed: false).isEmpty)
+        #expect(found(scene([(161, 8, -1, 1)]), stairsNamed: true).count == 1) // the mask places them: no second guess
+    }
+
+    @Test func aPotholeBoxIsOnTheGround() {
+        let hole = placed([box("pothole", metres: 3, left: -0.2, right: 0.2, height: 0.05)])
+        #expect(hole.first?.label == "pothole" && hole.first?.plane == "ground")
+    }
+}

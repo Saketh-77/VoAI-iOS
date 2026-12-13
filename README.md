@@ -32,7 +32,7 @@ Then:
 
 Works with Xcode or with just the command line tools. The core is the released file in `Sources/VoAIKit/Vendor`; the build fails if it does not match its checksum. To take a newer release, replace that file and its `SHA256SUMS` and `VERSION`.
 
-Before building the app, fetch the on-phone detector once (62 MB, checked against a pinned checksum, not committed): `./scripts/fetch-models.sh`. Without it the path screen says the checks are not installed.
+Before building the app, fetch the on-phone models once (about 105 MB, checked against pinned checksums, not committed): `./scripts/fetch-models.sh`. Without them the path screen says the checks are not installed.
 
 ## How it fits
 

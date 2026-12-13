@@ -287,6 +287,10 @@ var VoAICore = (() => {
         "pathname.plant": "गमला",
         "pathname.suitcase": "सूटकेस",
         "pathname.wheelchair": "व्हीलचेयर",
+        "pathname.wall": "दीवार",
+        "pathname.pothole": "गड्ढा",
+        "pathname.pot": "घड़ा",
+        "pathname.bag": "थैला",
         "pathname.something": "कुछ",
         "pathphrase.look": "आगे क्या है|रास्ता देखो|मेरे रास्ते में क्या है",
         "pathphrase.walk_on": "वॉकिंग मोड चालू करो|चलने का मोड चालू करो|वॉकिंग मोड|वाकिंग मोड|वॉकिंग मोड ऑन करो",
@@ -504,6 +508,10 @@ var VoAICore = (() => {
         "pathname.plant": "మొక్క",
         "pathname.suitcase": "సూట్‌కేస్",
         "pathname.wheelchair": "వీల్‌చైర్",
+        "pathname.wall": "గోడ",
+        "pathname.pothole": "గుంత",
+        "pathname.pot": "కుండ",
+        "pathname.bag": "సంచి",
         "pathname.something": "ఏదో",
         "pathphrase.look": "దారి చూడు",
         "pathphrase.walk_on": "నడక మోడ్ ఆన్ చేయి|వాకింగ్ మోడ్|వాకింగ్ మోడ్ ఆన్ చేయి|వాకింగ్ మోడ్ ఆన్ చెయ్యి",
@@ -721,6 +729,10 @@ var VoAICore = (() => {
         "pathname.plant": "ಗಿಡ",
         "pathname.suitcase": "ಸೂಟ್‌ಕೇಸ್",
         "pathname.wheelchair": "ಗಾಲಿಕುರ್ಚಿ",
+        "pathname.wall": "ಗೋಡೆ",
+        "pathname.pothole": "ಗುಂಡಿ",
+        "pathname.pot": "ಮಡಕೆ",
+        "pathname.bag": "ಚೀಲ",
         "pathname.something": "ಏನೋ",
         "pathphrase.look": "ದಾರಿ ನೋಡು",
         "pathphrase.walk_on": "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಮಾಡು|ವಾಕಿಂಗ್ ಮೋಡ್|ವಾಕಿಂಗ್ ಮೋಡ್ ಆನ್ ಮಾಡು",
@@ -938,6 +950,10 @@ var VoAICore = (() => {
         "pathname.plant": "গাছের টব",
         "pathname.suitcase": "সুটকেস",
         "pathname.wheelchair": "হুইলচেয়ার",
+        "pathname.wall": "দেয়াল",
+        "pathname.pothole": "গর্ত",
+        "pathname.pot": "কলসি",
+        "pathname.bag": "ব্যাগ",
         "pathname.something": "কিছু",
         "pathphrase.look": "সামনে কী আছে|সামনে কি আছে",
         "pathphrase.walk_on": "হাঁটার মোড চালু করো",
@@ -1155,6 +1171,10 @@ var VoAICore = (() => {
         "pathname.plant": "છોડ",
         "pathname.suitcase": "સૂટકેસ",
         "pathname.wheelchair": "વ્હીલચેર",
+        "pathname.wall": "દીવાલ",
+        "pathname.pothole": "ખાડો",
+        "pathname.pot": "માટલું",
+        "pathname.bag": "થેલો",
         "pathname.something": "કંઈક",
         "pathphrase.look": "આગળ શું છે",
         "pathphrase.walk_on": "ચાલવાનો મોડ ચાલુ કરો",
@@ -1372,6 +1392,10 @@ var VoAICore = (() => {
         "pathname.plant": "ചെടി",
         "pathname.suitcase": "സ്യൂട്ട്കേസ്",
         "pathname.wheelchair": "വീൽചെയർ",
+        "pathname.wall": "മതിൽ",
+        "pathname.pothole": "കുഴി",
+        "pathname.pot": "കുടം",
+        "pathname.bag": "സഞ്ചി",
         "pathname.something": "എന്തോ",
         "pathphrase.look": "മുന്നിൽ എന്താണ്",
         "pathphrase.walk_on": "നടത്ത മോഡ് ഓണാക്കുക",
@@ -1589,6 +1613,10 @@ var VoAICore = (() => {
         "pathname.plant": "रोप",
         "pathname.suitcase": "सुटकेस",
         "pathname.wheelchair": "व्हीलचेअर",
+        "pathname.wall": "भिंत",
+        "pathname.pothole": "खड्डा",
+        "pathname.pot": "मडके",
+        "pathname.bag": "पिशवी",
         "pathname.something": "काहीतरी",
         "pathphrase.look": "पुढे काय आहे",
         "pathphrase.walk_on": "चालण्याचा मोड सुरू करा",
@@ -1806,6 +1834,10 @@ var VoAICore = (() => {
         "pathname.plant": "ଗଛ ଟବ",
         "pathname.suitcase": "ସୁଟକେସ",
         "pathname.wheelchair": "ହ୍ୱିଲଚେୟାର",
+        "pathname.wall": "କାନ୍ଥ",
+        "pathname.pothole": "ଗାତ",
+        "pathname.pot": "ମାଠିଆ",
+        "pathname.bag": "ବ୍ୟାଗ୍",
         "pathname.something": "କିଛି",
         "pathphrase.look": "ଆଗରେ କଣ ଅଛି",
         "pathphrase.walk_on": "ଚାଲିବା ମୋଡ୍ ଚାଲୁ କର",
@@ -2023,6 +2055,10 @@ var VoAICore = (() => {
         "pathname.plant": "ਪੌਦਾ",
         "pathname.suitcase": "ਸੂਟਕੇਸ",
         "pathname.wheelchair": "ਵ੍ਹੀਲਚੇਅਰ",
+        "pathname.wall": "ਕੰਧ",
+        "pathname.pothole": "ਟੋਆ",
+        "pathname.pot": "ਘੜਾ",
+        "pathname.bag": "ਥੈਲਾ",
         "pathname.something": "ਕੁਝ",
         "pathphrase.look": "ਅੱਗੇ ਕੀ ਹੈ",
         "pathphrase.walk_on": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਚਾਲੂ ਕਰੋ",
@@ -2240,6 +2276,10 @@ var VoAICore = (() => {
         "pathname.plant": "செடி",
         "pathname.suitcase": "சூட்கேஸ்",
         "pathname.wheelchair": "சக்கர நாற்காலி",
+        "pathname.wall": "சுவர்",
+        "pathname.pothole": "பள்ளம்",
+        "pathname.pot": "பானை",
+        "pathname.bag": "பை",
         "pathname.something": "ஏதோ",
         "pathphrase.look": "முன்னால் என்ன இருக்கிறது|முன்னால் என்ன",
         "pathphrase.walk_on": "நடை பயன்முறையை இயக்கு",
@@ -2453,30 +2493,6 @@ var VoAICore = (() => {
         "path.down": "The path check service isn't working right now. Keep using your cane.",
         "path.slow_network": "The connection is too slow to check the path. Keep using your cane.",
         "path.rate_limited": "Too many path checks just now. Try again in a minute.",
-        "pathname.person": "Person",
-        "pathname.chair": "Chair",
-        "pathname.table": "Table",
-        "pathname.bench": "Bench",
-        "pathname.couch": "Sofa",
-        "pathname.door": "Door",
-        "pathname.stairs": "Stairs",
-        "pathname.box": "Box",
-        "pathname.bicycle": "Bicycle",
-        "pathname.motorcycle": "Motorcycle",
-        "pathname.car": "Car",
-        "pathname.bus": "Bus",
-        "pathname.truck": "Truck",
-        "pathname.dog": "Dog",
-        "pathname.cat": "Cat",
-        "pathname.cow": "Cow",
-        "pathname.tree": "Tree",
-        "pathname.pole": "Pole",
-        "pathname.sign": "Sign board",
-        "pathname.bin": "Dustbin",
-        "pathname.plant": "Plant",
-        "pathname.suitcase": "Suitcase",
-        "pathname.wheelchair": "Wheelchair",
-        "pathname.something": "Something",
         // Whole sentences that start or stop a path check ('|' between them), compared after clean(). Each language's own
         // script is in its reply text, loaded when the user speaks it; English and romanised forms are here.
         "pathphrase.look": "what's ahead|what is ahead|whats ahead|anything ahead|is anything ahead|anything in my way|is anything in my way|what's in my way|what is in my way|check the path|check my path|check path|aage kya hai|age kya hai|rasta dekho|mundu emundi|mundu emundhi|daari chudu|dari chudu|munde enide|daari nodu",
@@ -2580,18 +2596,18 @@ var VoAICore = (() => {
   }
   function createPathWatch() {
     let w = blankWindow();
-    const tell = (id, out) => {
-      if (w.told.has(id)) return;
+    const tell = (id, out, busy) => {
+      if (busy || w.told.has(id)) return;
       w.told.add(id);
       out.push({ say: `path.${id}` });
     };
-    function frame({ t, why = "look", hazards = [], limits = {}, source = "device" }) {
+    function frame({ t, why = "look", hazards = [], limits = {}, source = "device", busy = null }) {
       const out = [];
       w.why = why;
-      if (limits.pose) tell("hold", out);
-      if (limits.pocket && why === "look") tell("hold", out);
-      if (limits.dark) tell("dark", out);
-      if (limits.maxMetres) tell("slow", out);
+      if (limits.pose) tell("hold", out, busy);
+      if (limits.pocket && why === "look") tell("hold", out, busy);
+      if (limits.dark) tell("dark", out, busy);
+      if (limits.maxMetres) tell("slow", out, busy);
       const valid2 = (Array.isArray(hazards) ? hazards : []).filter((h2) => h2 && Number.isFinite(h2.metres) && h2.metres > 0 && h2.metres <= MAX_METRES);
       w.frames.push(new Set(valid2.map((h2) => h2.track)));
       if (w.frames.length > 3) w.frames.shift();
@@ -2636,26 +2652,32 @@ var VoAICore = (() => {
       out.push({ view: { state: "watching", nearest: { name: nameKey(h.label), metres: spokenMetres(h.metres), tier, side: h.side ?? "centre" } } });
       if (tier === "danger") {
         const again = track.stop && h.metres <= track.stop.metres - STOP_AGAIN.closerBy && t - track.stop.t >= STOP_AGAIN.afterMs;
-        if (!track.stop || again) {
+        if (busy !== "stop" && (!track.stop || again)) {
           track.stop = { t, metres: h.metres };
-          out.push({ ...stopLine(h), urgent: true });
+          const line = stopLine(h);
+          const key = `${line.say} ${line.vars?.name}`;
+          const said = w.words.get(key);
+          if (!said || t - said.t >= SAME_WORDS_MS || h.metres <= said.metres - STOP_AGAIN.closerBy) {
+            w.words.set(key, { t, metres: h.metres });
+            out.push({ ...line, urgent: true });
+          }
         }
         out.push({ cue: null });
-      } else if (w.crowd.length > CROWD.more && t - w.lastCrowded >= CROWD.repeatMs && tier !== "horizon") {
+      } else if (!busy && w.crowd.length > CROWD.more && t - w.lastCrowded >= CROWD.repeatMs && tier !== "horizon") {
         w.lastCrowded = t;
         w.holdUntil = t + CROWD.holdMs;
         out.push({ say: "path.crowded" }, { cue: null });
       } else if (t < w.holdUntil && tier !== "horizon") {
         out.push({ cue: null });
       } else {
-        if (track.closer || t - (w.lastSay[tier] ?? -Infinity) >= SAY_GAP_MS[tier]) {
+        if (!busy && (track.closer || t - (w.lastSay[tier] ?? -Infinity) >= SAY_GAP_MS[tier])) {
           w.lastSay[tier] = t;
           out.push(tierLine(tier, h));
         }
         out.push(CUE[tier] ? { cue: CUE[tier][0], everyMs: CUE[tier][1] } : { cue: null });
       }
       w.alerted = true;
-      for (const tr of w.tracks.values()) tr.closer = false;
+      if (!busy) for (const tr of w.tracks.values()) tr.closer = false;
       return out;
     }
     function end({ why = w.why, reason = "done" } = {}) {
@@ -2675,7 +2697,7 @@ var VoAICore = (() => {
     };
     return { frame, end, reset };
   }
-  var RANK, SAY_GAP_MS, CUE, MAX_METRES, FARTHER_AFTER_MS, CLEARED_AFTER_MS, FORGET_TRACK_MS, CROWD, STOP_AGAIN, REASONS, NAMES, nameKey, spokenMetres, blankWindow;
+  var RANK, SAY_GAP_MS, CUE, MAX_METRES, FARTHER_AFTER_MS, CLEARED_AFTER_MS, FORGET_TRACK_MS, CROWD, STOP_AGAIN, SAME_WORDS_MS, REASONS, NAMES, nameKey, spokenMetres, blankWindow;
   var init_obstacles = __esm({
     "src/obstacles.js"() {
       RANK = { danger: 0, near: 1, mid: 2, horizon: 3 };
@@ -2687,6 +2709,7 @@ var VoAICore = (() => {
       FORGET_TRACK_MS = 5e3;
       CROWD = { more: 5, windowMs: 15e3, holdMs: 5e3, repeatMs: 3e4 };
       STOP_AGAIN = { closerBy: 0.5, afterMs: 2e3 };
+      SAME_WORDS_MS = 4e3;
       REASONS = /* @__PURE__ */ new Set(["hot", "battery", "no_model", "camera_busy", "offline", "cloud_off", "key_not_set", "down", "slow_network", "rate_limited"]);
       NAMES = {
         person: "person",
@@ -2729,7 +2752,16 @@ var VoAICore = (() => {
         houseplant: "plant",
         "potted plant": "plant",
         suitcase: "suitcase",
-        wheelchair: "wheelchair"
+        wheelchair: "wheelchair",
+        wall: "wall",
+        pothole: "pothole",
+        pot: "pot",
+        "water pot": "pot",
+        vase: "pot",
+        bag: "bag",
+        backpack: "bag",
+        handbag: "bag",
+        cardboard: "box"
       };
       nameKey = (label) => NAMES[String(label ?? "").trim().toLowerCase()] ?? "something";
       spokenMetres = (m) => m >= 10 ? 5 * Math.round(m / 5) : Math.max(1, Math.floor(m));
@@ -2741,11 +2773,49 @@ var VoAICore = (() => {
         holdUntil: -Infinity,
         lastCrowded: -Infinity,
         told: /* @__PURE__ */ new Set(),
+        words: /* @__PURE__ */ new Map(),
         had: false,
         alerted: false,
         lastHazardAt: -Infinity,
         clearTicked: true,
         why: "look"
+      });
+    }
+  });
+
+  // src/path-names.js
+  var init_path_names = __esm({
+    "src/path-names.js"() {
+      init_templates();
+      Object.assign(TEMPLATES.en, {
+        "pathname.person": "Person",
+        "pathname.chair": "Chair",
+        "pathname.table": "Table",
+        "pathname.bench": "Bench",
+        "pathname.couch": "Sofa",
+        "pathname.door": "Door",
+        "pathname.stairs": "Stairs",
+        "pathname.box": "Box",
+        "pathname.bicycle": "Bicycle",
+        "pathname.motorcycle": "Motorcycle",
+        "pathname.car": "Car",
+        "pathname.bus": "Bus",
+        "pathname.truck": "Truck",
+        "pathname.dog": "Dog",
+        "pathname.cat": "Cat",
+        "pathname.cow": "Cow",
+        "pathname.tree": "Tree",
+        "pathname.pole": "Pole",
+        "pathname.sign": "Sign board",
+        "pathname.bin": "Dustbin",
+        "pathname.plant": "Plant",
+        "pathname.suitcase": "Suitcase",
+        "pathname.wheelchair": "Wheelchair",
+        "pathname.wall": "Wall",
+        "pathname.pothole": "Pothole",
+        "pathname.pot": "Pot",
+        "pathname.bag": "Bag",
+        "pathname.something": "Something"
       });
     }
   });
@@ -2761,7 +2831,8 @@ var VoAICore = (() => {
     let why = null;
     let cue = null;
     let lastFrameAt = -Infinity;
-    let speaking = 0;
+    let lines = 0;
+    let stops = 0;
     let held = null;
     const onPath = () => state.view.screen === "path";
     const showPath = (patch) => onPath() && hub.update({ path: { ...state.view.path, ...patch } });
@@ -2772,14 +2843,14 @@ var VoAICore = (() => {
     function tick() {
       if (!cue) return;
       if (ports.now() - lastFrameAt > CUE_STOPS_AFTER_MS || !onPath()) return stopCue();
-      if (!speaking && !hub.busyNow()) play(ports, cue.name);
+      if (!lines && !stops && !hub.busyNow()) play(ports, cue.name);
       cue.cancel = ports.timer(cue.everyMs, tick);
     }
     function startCue(name, everyMs) {
       if (cue?.name === name) return;
       stopCue();
       if (!everyMs) {
-        if (!speaking && !hub.busyNow()) play(ports, name);
+        if (!lines && !stops && !hub.busyNow()) play(ports, name);
         return;
       }
       cue = { name, everyMs, cancel: null };
@@ -2788,7 +2859,8 @@ var VoAICore = (() => {
     async function sayPath(id, vars, { urgent = false } = {}) {
       const line = text(id, vars);
       showPath({ said: line });
-      speaking += 1;
+      if (urgent) stops += 1;
+      else lines += 1;
       try {
         if (urgent) {
           stopCue();
@@ -2797,13 +2869,15 @@ var VoAICore = (() => {
         }
         return await ports.say(line, state.lang);
       } finally {
-        speaking -= 1;
+        if (urgent) stops -= 1;
+        else lines -= 1;
       }
     }
     async function carryOut(actions) {
       for (const action of actions) {
         if (action.view) {
           const { nearest } = action.view;
+          if (!nearest) held = null;
           showPath(nearest ? { ...action.view, nearest: { ...nearest, name: text(`pathname.${nearest.name}`) } } : action.view);
         } else if ("cue" in action) {
           if (action.cue === null) stopCue();
@@ -2811,7 +2885,7 @@ var VoAICore = (() => {
         } else if (action.say) {
           if (action.urgent && hub.busyNow()) held = action;
           else if (action.urgent) await sayPath(action.say, action.vars, { urgent: true });
-          else if (!speaking && !hub.busyNow()) sayPath(action.say, action.vars);
+          else if (!lines && !stops && !hub.busyNow()) sayPath(action.say, action.vars);
         }
       }
     }
@@ -2848,7 +2922,8 @@ var VoAICore = (() => {
       if (!onPath() || !why) return Promise.resolve();
       lastFrameAt = ports.now();
       const t = Number.isFinite(input.t) ? input.t : lastFrameAt;
-      return carryOut(watch.frame({ ...input, t, why: input.why ?? why }));
+      const busy = stops ? "stop" : lines || hub.busyNow() ? "line" : null;
+      return carryOut(watch.frame({ ...input, t, why: input.why ?? why, busy }));
     }
     function end(input = {}) {
       if (!onPath() || !why) return Promise.resolve();
@@ -2865,10 +2940,15 @@ var VoAICore = (() => {
       if (lang) await loadReplyText(replyLanguage(lang));
       if (!onPath()) return void 0;
       if (hub.pathMode(said)) return again();
-      if (said.split(/\s+/).length < 2 || speaking || ports.now() - hintAt < HINT_GAP_MS) return void 0;
+      if (said.split(/\s+/).length < 2 || lines || stops || ports.now() - hintAt < HINT_GAP_MS) return void 0;
       hintAt = ports.now();
       const to = lang ? replyLanguage(lang) : state.lang;
-      return ports.say(render({ id: "path.hint" }, to), to);
+      lines += 1;
+      try {
+        return await ports.say(render({ id: "path.hint" }, to), to);
+      } finally {
+        lines -= 1;
+      }
     }
     return { aside, start, frame, end, leaving, flushHeld, held: () => Boolean(held) };
   }
@@ -2879,6 +2959,7 @@ var VoAICore = (() => {
       init_obstacles();
       init_templates();
       init_language();
+      init_path_names();
       HINT_GAP_MS = 2e4;
       CUE_STOPS_AFTER_MS = 2e3;
     }
