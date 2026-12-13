@@ -17,7 +17,7 @@
     capture: async (options) => (await call('capture', options ?? {})) ?? Promise.reject(new Error('capture')),
     countTablets: null,
     agent: null,
-    watchPath: null, // no path camera yet (obstacle-alerts): the core says this phone can't check the path
+    watchPath: null, // set by canWatchPath when the app can check the path (obstacle-alerts)
     say: async (text, lang, onStart) => (await call('say', { text, lang }, onStart)) ?? 'unspoken',
     stopSpeaking: () => get('stopSpeaking'),
     setSpeechLanguage: (lang) => get('setSpeechLanguage', VoAICore.REGISTRY[lang].bcp47),
@@ -67,12 +67,13 @@
       const frames = framesOf(shot);
       return VoAICore.countFrames(frames, frames.map((f) => f.id), (frame) => new Promise((resolve) => ask('pills', JSON.stringify(frame.id), (json) => resolve(json == null ? null : JSON.parse(json)))));
     },
-    // The three the core reads as "absent" when they are not there.
+    // The ones the core reads as "absent" when they are not there.
     canCount: (on) => { ports.countTablets = on ? async () => (await call('countTablets')) ?? NOT_COUNTED : null; },
     hasAgent: (on) => {
       const ask = (mode) => (request) => call('agent', { mode, ...request });
       ports.agent = on ? { decide: ask('decide'), word: ask('word'), label: (request) => call('agent', { mode: 'label', lang: 'en', ...request }) } : null;
     },
+    canWatchPath: (on) => { ports.watchPath = on ? async (mode) => Boolean(await call('watchPath', mode)) : null; },
     canVibrate: (on) => {
       if (!on) return;
       ports.haptic = (name, options) => get('haptic', { name, count: options?.count });

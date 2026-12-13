@@ -23,6 +23,20 @@ public struct CoreView: Codable, Equatable, Sendable {
     public var countdown: Int?
     public var final: Bool
     public var dial: String?
+    /// On the path screen only (obstacle-alerts).
+    public var path: PathState?
+}
+
+/// The path screen's part of the View.
+public struct PathState: Codable, Equatable, Sendable {
+    public struct Nearest: Codable, Equatable, Sendable {
+        public var name: String
+        public var metres: Double
+        public var tier, side: String
+    }
+    public var state: String // watching, resting, hold or paused
+    public var nearest: Nearest?
+    public var said: String?
 }
 
 /// One thing the user said.
@@ -90,6 +104,8 @@ public struct HostPorts: Sendable {
     /// `nil` on a device that cannot vibrate.
     public var haptic: (@Sendable (_ name: String, _ count: Int?) -> Void)?
     public var stopHaptics: @Sendable () -> Void = {}
+    /// `'look'`, `'walk_on'` or `'walk_off'`; true once the path camera is watching. `nil` when the phone cannot check the path.
+    public var watchPath: (@Sendable (_ mode: String) async -> Bool)?
 
     public init() {}
 }

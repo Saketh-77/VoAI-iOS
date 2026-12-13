@@ -48,7 +48,7 @@ public struct VoAIScreen: View {
 
     private var view: CoreView? { model.view }
     private var name: String { view?.screen ?? "1" }
-    private var cameraShown: Bool { ["1", "reading", "5", "5b", "5c"].contains(name) }
+    private var cameraShown: Bool { ["1", "reading", "5", "5b", "5c", "path"].contains(name) }
 
     private func text(_ key: String, _ values: [String: String] = [:]) -> String {
         values.reduce(model.strings[key] ?? "") { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
@@ -133,8 +133,30 @@ public struct VoAIScreen: View {
             big(text("continue")) { model.command("continue") }
             big(text("startOver"), filled: false) { model.command("start over") }
         case "6": settings
+        case "path": path
         default: card(view?.spoken ?? "")
         }
+    }
+
+    /// The path screen (obstacle-alerts): the last warning large, the nearest hazard, and the two requests as buttons.
+    @ViewBuilder private var path: some View {
+        let path = view?.path
+        if let said = path?.said {
+            Text(said).font(.largeTitle.bold()).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+        if let nearest = path?.nearest {
+            let arrow = ["left": "arrow.up.left", "right": "arrow.up.right"][nearest.side] ?? "arrow.up"
+            Label("\(nearest.name) · \(Int(nearest.metres)) m", systemImage: arrow)
+                .font(.title2.bold())
+                .foregroundStyle(nearest.tier == "danger" ? warning : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(path?.said ?? nearest.name)
+        }
+        if path?.state == "hold" { card(model.sentence("path.hold")) }
+        if path?.state == "paused" { card(model.sentence("path.hot")) }
+        big(model.pathWords("look")) { model.command(model.pathWords("look")) }
+        big(model.pathWords("walk_off"), filled: false) { model.command(model.pathWords("walk_off")) }
     }
 
     /// While counting, the title names what is asked for.

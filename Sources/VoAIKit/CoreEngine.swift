@@ -31,6 +31,7 @@ public final class CoreEngine: @unchecked Sendable {
             bridge?.invokeMethod("canCount", withArguments: [ports.countTablets != nil])
             bridge?.invokeMethod("hasAgent", withArguments: [ports.agent != nil])
             bridge?.invokeMethod("canVibrate", withArguments: [ports.haptic != nil])
+            bridge?.invokeMethod("canWatchPath", withArguments: [ports.watchPath != nil])
             assistant = context.objectForKeyedSubscript("VoAICore")?.objectForKeyedSubscript("createAssistant")?
                 .call(withArguments: [bridge.objectForKeyedSubscript("ports")!, ["lang": language]])
             if let failure { throw ScriptError(description: failure) }
@@ -59,6 +60,24 @@ public final class CoreEngine: @unchecked Sendable {
     /// The user switched cloud help on.
     public func allowCloud(done: (@Sendable () -> Void)? = nil) {
         run("allowCloud", done: done) { _ in [] }
+    }
+
+    /// One processed look at the path: `{ t, why, hazards, source, limits }` (VoAI-core docs/host-ports.md).
+    public func pathFrame(_ frame: Data, done: (@Sendable () -> Void)? = nil) {
+        run("pathFrame", done: done) { context in [context.objectForKeyedSubscript("JSON").invokeMethod("parse", withArguments: [String(decoding: frame, as: UTF8.self)])!] }
+    }
+
+    /// A look at the path has ended: `{ why, reason }`.
+    public func pathEnd(_ end: Data, done: (@Sendable () -> Void)? = nil) {
+        run("pathEnd", done: done) { context in [context.objectForKeyedSubscript("JSON").invokeMethod("parse", withArguments: [String(decoding: end, as: UTF8.self)])!] }
+    }
+
+    /// One of the core's sentences, such as `path.hold`, in a reply language that has been loaded (else English).
+    public func sentence(_ id: String, _ language: String) -> String {
+        queue.sync {
+            let core = context.objectForKeyedSubscript("VoAICore")!
+            return core.invokeMethod("render", withArguments: [["id": id], language])?.toString() ?? ""
+        }
     }
 
     /// What the server can do changes while the app runs.
@@ -220,6 +239,9 @@ public final class CoreEngine: @unchecked Sendable {
             work = { (try? await ports.agent?(data)).flatMap { $0 }.map { String(decoding: $0, as: UTF8.self) } }
         case "cloud":
             work = { (try? await ports.cloud(data)).map { String(decoding: $0, as: UTF8.self) } }
+        case "watchPath":
+            let mode = (try? JSONDecoder().decode(String.self, from: data)) ?? ""
+            work = { Self.encoded(await ports.watchPath?(mode) ?? false) }
         case "say":
             struct Speech: Decodable { let text, lang: String }
             guard let speech = try? JSONDecoder().decode(Speech.self, from: data) else { work = { nil }; break }

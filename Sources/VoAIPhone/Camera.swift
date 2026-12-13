@@ -80,6 +80,23 @@ public final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         #endif
     }
 
+    /// The frames' top-to-bottom view angle in radians. The frames are turned upright, so this is the sensor's wide
+    /// side; zoom narrows it.
+    public func verticalFieldOfView() async -> Double {
+        await withCheckedContinuation { done in
+            queue.async {
+                guard let device = self.device else { return done.resume(returning: 65 * .pi / 180) }
+                #if os(iOS)
+                let wide = Double(device.activeFormat.videoFieldOfView) * .pi / 180
+                let zoom = Double(device.videoZoomFactor)
+                #else
+                let wide = 65 * Double.pi / 180, zoom = 1.0
+                #endif
+                done.resume(returning: 2 * atan(tan(wide / 2) / zoom))
+            }
+        }
+    }
+
     public func setTorch(_ on: Bool) {
         #if os(iOS)
         queue.async {
