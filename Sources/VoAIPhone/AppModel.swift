@@ -351,7 +351,7 @@ public final class AppModel {
     private func guideAim() async {
         guard Haptics.supported, cameraOn, let engine else { return }
         while active, speaker.speaking { try? await Task.sleep(for: .milliseconds(100)) }
-        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, lost: { engine.say("aim.hint") }, alive: { self.active })
+        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, lost: { engine.say("aim.hint") }, say: { engine.say($0) }, alive: { self.active })
     }
 
     /// Repeats until the reading is done.
@@ -395,6 +395,7 @@ public final class AppModel {
     }
 
     private func read(_ options: Data) async throws -> Data {
+        defer { camera.setZoom(1) } // aiming may have zoomed in for a far strip
         struct Options: Decodable { let cloud: Bool? }
         speaker.tone()
         lastHeard = Date()

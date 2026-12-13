@@ -8,7 +8,7 @@ import CoreMotion
 
 @MainActor
 final class AimGuide {
-    private static let longest = Duration.seconds(6), steady = Duration.milliseconds(500), hint = Duration.milliseconds(2500)
+    private static let longest = Duration.seconds(6), steady = Duration.milliseconds(500), hint = Duration.milliseconds(2500), between = Duration.milliseconds(1500)
     #if os(iOS)
     private let motion = CMMotionManager()
     #endif
@@ -21,8 +21,10 @@ final class AimGuide {
     func cancel() { turn += 1 }
 
     /// Returns when the strip has been centred for half a second, after 6 seconds, or when cancelled. `lost` runs
-    /// once if no text has been found after 2.5 seconds, so the person is told what to do.
-    func run(camera: Camera, every: @escaping (String) -> Double?, cue: @escaping (String) -> Void, lost: () -> Void, alive: () -> Bool) async {
+    /// once if no text has been found after 2.5 seconds, so the person is told what to do. `say` gets the core's
+    /// direction lines (haptics D8); a far strip is zoomed into first. The caller sets the zoom back after the photo.
+    func run(camera: Camera, every: @escaping (String) -> Double?, cue: @escaping (String) -> Void, lost: () -> Void,
+             say: @escaping (String) -> Void, alive: () -> Bool) async {
         turn += 1
         let mine = turn
         startMotion()
@@ -44,12 +46,31 @@ final class AimGuide {
         let clock = ContinuousClock(), started = clock.now
         var centredSince: ContinuousClock.Instant?
         var found = false, hinted = false
+        var zoomed = false, spoken: String?, spokenAt: ContinuousClock.Instant?, steadySaid = false
         while mine == turn, alive() {
             guard clock.now - started < Self.longest else { return cue("stuck") }
             guard let frame = await camera.frames(1).first else { return }
             let box = await Task.detached { textBox(frame) }.value
             guard mine == turn, alive() else { return }
             current.name = aimCue(tilt: tilt, box: box)
+            if let box, current.name != "tilted" {
+                let direction = aimDirection(box: box)
+                if direction == "closer", !zoomed {
+                    // A far strip: zoom in before asking for it to be brought closer. The next frame is the zoomed one.
+                    zoomed = true
+                    camera.setZoom(0.4 / max(box.width, box.height, 0.05))
+                    try? await Task.sleep(for: .milliseconds(200))
+                    continue
+                }
+                if let direction, direction != spoken, spokenAt.map({ clock.now - $0 >= Self.between }) ?? true {
+                    say("aim.\(direction)")
+                    spoken = direction
+                    spokenAt = clock.now
+                } else if direction == nil, spoken != nil, !steadySaid {
+                    steadySaid = true // only after a direction, so the person knows they found it
+                    say("aim.steady")
+                }
+            }
             found = found || box != nil
             if !found, !hinted, clock.now - started >= Self.hint {
                 hinted = true
