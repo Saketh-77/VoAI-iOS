@@ -40,6 +40,16 @@ private func box(_ x: Double, _ y: Double, _ w: Double, _ h: Double) -> CGRect {
     #expect(aimCue(tilt: 0, box: box(0, 0.4, 0.3, 0.2)) == "move")
 }
 
+@Test func aimDirections() {
+    #expect(aimDirection(box: box(0.3, 0.4, 0.4, 0.2)) == nil) // centred
+    #expect(aimDirection(box: box(0.45, 0.45, 0.1, 0.05)) == "closer")
+    #expect(aimDirection(box: box(0.05, 0.05, 0.9, 0.9)) == "back")
+    #expect(aimDirection(box: box(0, 0.4, 0.3, 0.2)) == "right") // text on the left: the strip goes right
+    #expect(aimDirection(box: box(0.6, 0.4, 0.35, 0.2)) == "left")
+    #expect(aimDirection(box: box(0.3, 0.75, 0.4, 0.2)) == "down") // Vision counts from the bottom: this is high up
+    #expect(aimDirection(box: box(0.3, 0.05, 0.4, 0.2)) == "up")
+}
+
 @Test func aimsOnlyBeforeAPhotoBeingLinedUp() {
     #expect(aimsBefore(screen: "reading", followUp: false))
     #expect(aimsBefore(screen: "5b", followUp: false))

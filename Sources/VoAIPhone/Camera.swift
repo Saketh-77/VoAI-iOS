@@ -69,6 +69,17 @@ public final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         }
     }
 
+    /// 1 is no zoom. Limited to what the camera allows, and to 2: past that the picture is too soft to read.
+    public func setZoom(_ factor: Double) {
+        #if os(iOS)
+        queue.async {
+            guard let device = self.device, (try? device.lockForConfiguration()) != nil else { return }
+            device.videoZoomFactor = max(1, min(CGFloat(factor), 2, device.activeFormat.videoMaxZoomFactor))
+            device.unlockForConfiguration()
+        }
+        #endif
+    }
+
     public func setTorch(_ on: Bool) {
         #if os(iOS)
         queue.async {
