@@ -7,3 +7,5 @@ DerivedData/
 xcuserdata/
 .build/
 .swiftpm/
+*.mlmodel
+*.mlmodel.part

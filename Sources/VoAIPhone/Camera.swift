@@ -8,6 +8,7 @@ public final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     private let context = CIContext()
     // Touched only on `queue`.
     private var latest: CVPixelBuffer?
+    private var latestAt = 0.0
     private var device: AVCaptureDevice?
 
     /// False when the person has refused the camera, or there is none.
@@ -47,6 +48,18 @@ public final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
 
     public func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
         latest = CMSampleBufferGetImageBuffer(sampleBuffer)
+        latestAt = ProcessInfo.processInfo.systemUptime
+    }
+
+    /// The newest frame, for the on-phone detector. Nil when the camera has given none for half a second (a call, or
+    /// another app has it): an old picture must not be reported as what is ahead now.
+    public func pixels() async -> Pixels? {
+        await withCheckedContinuation { done in
+            queue.async {
+                let fresh = ProcessInfo.processInfo.systemUptime - self.latestAt < 0.5
+                done.resume(returning: fresh ? self.latest.map { Pixels(buffer: $0) } : nil)
+            }
+        }
     }
 
     /// Up to `count` frames, a moment apart. Empty when the camera is not running.

@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Path screen on the phone
-The app SHALL draw the core's path screen: the last path sentence in large text, the nearest hazard and the watch state, and a look button and a stop button that send the same events as "What's ahead?" and "Stop walking mode". Every element SHALL have a VoiceOver label. Every other screen SHALL be drawn exactly as before.
+The app SHALL draw the core's path screen: the last path sentence in large text, the nearest hazard and the watch state, and a look button and a stop button that send the same events as "What's ahead?" and "Stop walking mode". Every element SHALL have a VoiceOver label. The landing screen SHALL also have a button that opens the path screen. Nothing else on any other screen SHALL change.
 
 #### Scenario: Drawn from the View
 - **WHEN** the core shows the path screen with a nearest hazard
@@ -11,32 +11,36 @@ The app SHALL draw the core's path screen: the last path sentence in large text,
 - **WHEN** the look or stop button is pressed
 - **THEN** the core receives the same event as for the spoken phrase
 
+#### Scenario: Opened from the landing screen
+- **WHEN** the button on the landing screen is pressed
+- **THEN** the path screen is shown with walking mode on, as for "Start walking mode"
+
 #### Scenario: Screen stays on
 - **WHEN** the path screen is shown
 - **THEN** the phone does not lock by itself, and it may lock again as soon as another screen is shown
 
 #### Scenario: Other screens unchanged
 - **WHEN** any other screen is shown
-- **THEN** it looks and behaves exactly as before this change
+- **THEN** it looks and behaves exactly as before this change, apart from the one button on the landing screen
 
-### Requirement: Camera wakes only when needed
-On the path screen the camera SHALL stay off until the user asks for a look, or stops after walking (no step for 1.2 seconds after at least 4 steps in 4 seconds), with at most one walking wake every 10 seconds. The camera and the motion sensing for walking SHALL be off on every other screen, in the background and during a phone call.
+### Requirement: Camera reads live on the path screen
+While the path screen is shown the app SHALL read the rear camera continuously, about 5 frames a second, until the screen is left. The camera reading, torch and motion sensing for the path SHALL be off on every other screen and in the background.
+
+#### Scenario: Live
+- **WHEN** the path screen is shown and the user says nothing
+- **THEN** what stands in the walking line is found and reported as the camera moves
 
 #### Scenario: Asked
-- **WHEN** the core asks for a look
-- **THEN** the camera starts, and the first result reaches the core within 2.5 seconds with Cloud Vision, or 1 second with the phone's models
-
-#### Scenario: Stopped walking
-- **WHEN** the user walks and then stands still on the path screen
-- **THEN** the camera starts, and not again within 10 seconds for another stop
-
-#### Scenario: Walking on
-- **WHEN** the user keeps walking with no request
-- **THEN** the camera stays off
+- **WHEN** the user asks "What's ahead?" and nothing is found
+- **THEN** after 3 seconds the core is told the look is done, and the camera goes on reading
 
 #### Scenario: Leaving the screen
-- **WHEN** another screen is shown, the app goes to the background, or a call starts
-- **THEN** the camera, torch and motion sensing for walking stop at once
+- **WHEN** another screen is shown or the app goes to the background
+- **THEN** the path reading and its torch stop at once
+
+#### Scenario: Stale picture
+- **WHEN** the camera has given no new frame for half a second, as during a call
+- **THEN** nothing is reported from the old frame
 
 #### Scenario: Medicine camera untouched
 - **WHEN** a medicine is read after leaving the path screen
@@ -62,11 +66,11 @@ The app SHALL look only while the camera faces forward, within 35 degrees of lev
 - **THEN** frames are sent again without a new request
 
 ### Requirement: Torch in the dark
-When the frame's mean brightness is under 45 of 255, the app SHALL turn the torch on and keep it on until the look ends. When it is still under 30 with the torch on, the core SHALL be told it is dark.
+When the frame's mean brightness is under 45 of 255, the app SHALL turn the torch on and keep it on until the path screen is left. When it is still under 30 with the torch on, the core SHALL be told it is dark.
 
 #### Scenario: Dark street
-- **WHEN** a look starts with a mean brightness of 30
-- **THEN** the torch turns on and stays on until the look ends
+- **WHEN** the path screen is shown in a mean brightness of 30
+- **THEN** the torch turns on and stays on while the path screen is shown
 
 #### Scenario: No flicker
 - **WHEN** the torch makes the frame brighter than 45
@@ -76,12 +80,12 @@ When the frame's mean brightness is under 45 of 255, the app SHALL turn the torc
 - **WHEN** the brightness stays under 30 with the torch on
 - **THEN** the frames tell the core it is dark
 
-#### Scenario: Look ends
-- **WHEN** the look ends
-- **THEN** the torch is off
+#### Scenario: Screen left
+- **WHEN** the path screen is left
+- **THEN** the torch is off, unless the user asked for it at start
 
 ### Requirement: Models on the phone
-In phase 2, the app SHALL find hazards with an object detector and a depth model that run on the phone with no network. It SHALL check both against pinned checksums, and SHALL not store, send or log any frame while they run. When a model cannot load, it SHALL tell the core the models are missing.
+The app SHALL find objects in the walking path with a detector that runs on the phone with no network. It SHALL check the model against a pinned checksum, and SHALL not store, send or log any frame. When the model cannot load, it SHALL tell the core the models are missing. A depth model may be added later.
 
 #### Scenario: Offline
 - **WHEN** a look runs in flight mode
@@ -96,7 +100,7 @@ In phase 2, the app SHALL find hazards with an object detector and a depth model
 - **THEN** no look runs and the core is told the models are missing
 
 ### Requirement: Hazards in the walking corridor
-For each frame the app SHALL report every hazard whose body overlaps a corridor 1 metre wide, from the ground to 2.1 metres high and up to 20 metres ahead, with its distance, its height plane, its side and the side the user can step to. The distance SHALL come from where the hazard meets the ground; when the phone's models run, the median depth of the inner half of its box SHALL be used too, and the nearer of the two kept.
+For each frame the app SHALL report every hazard whose body overlaps a corridor 1 metre wide, from the ground to 2.1 metres high and up to 10 metres ahead from one camera (20 with a depth model), with its distance, its height plane, its side and the side the user can step to. The distance SHALL come from where the hazard meets the ground; when a depth model runs, the median depth of the inner half of its box SHALL be used too, and the nearer of the two kept.
 
 #### Scenario: In the corridor
 - **WHEN** a chair stands 5 metres straight ahead
@@ -111,7 +115,7 @@ For each frame the app SHALL report every hazard whose body overlaps a corridor 
 - **THEN** it is reported
 
 #### Scenario: Head height
-- **WHEN** the phone's models run and a signboard's lower edge is 1.6 metres high, 3 metres ahead
+- **WHEN** a depth model runs and a signboard's lower edge is 1.6 metres high, 3 metres ahead
 - **THEN** it is reported at head height
 
 #### Scenario: Free side
@@ -119,8 +123,20 @@ For each frame the app SHALL report every hazard whose body overlaps a corridor 
 - **THEN** it is reported with the right side free; with neither side open, with no free side
 
 #### Scenario: Background bleed
-- **WHEN** the phone's models run and a thin pole stands in front of a far wall
+- **WHEN** a depth model runs and a thin pole stands in front of a far wall
 - **THEN** its distance is the pole's, not the wall's
+
+#### Scenario: Not on the floor
+- **WHEN** an object's box ends above the horizon
+- **THEN** it is not reported
+
+#### Scenario: Too close to see its feet
+- **WHEN** a large object's box is cut off by the bottom of the frame
+- **THEN** it is reported no farther than the nearest floor the camera can see
+
+#### Scenario: Far away
+- **WHEN** an object meets the floor more than 10 metres away and no depth model runs
+- **THEN** it is not reported
 
 ### Requirement: Hazards without a name
 From depth alone, the app SHALL report a drop in the ground within 4 metres, something at head height with open space below it within 4 metres, and anything else standing in the corridor within 10 metres that the detector does not name.
@@ -157,7 +173,7 @@ The app SHALL report a vehicle as approaching when its box grows at a rate of 40
 - **THEN** it is not reported as approaching
 
 ### Requirement: Watch window
-The app SHALL process only the newest frame, send each processed frame's hazards to the core, and end a look 3 seconds after the last hazard was seen, not earlier than 2 seconds after it started, and at most 60 seconds after it started. It SHALL tell the core how each look ended.
+The app SHALL process only the newest frame and send each processed frame's hazards to the core. A look the user asks for SHALL end 3 seconds after the last hazard, not earlier than 2 seconds after it started and at most 60 seconds after it started, and the app SHALL tell the core how it ended.
 
 #### Scenario: Nothing there
 - **WHEN** a look sees no hazard
@@ -168,12 +184,8 @@ The app SHALL process only the newest frame, send each processed frame's hazards
 - **THEN** the look goes on, and ends after 60 seconds
 
 #### Scenario: Stopped by the user
-- **WHEN** the user says "Stop walking mode" during a look
-- **THEN** the camera stops within 0.5 seconds and the core is told it was stopped
-
-#### Scenario: Cloud rhythm
-- **WHEN** looks use Cloud Vision
-- **THEN** one photo is in flight at a time, and photos are at least 1.5 seconds apart
+- **WHEN** the user says "Stop walking mode"
+- **THEN** the path reading stops within 0.5 seconds
 
 #### Scenario: Slow frames
 - **WHEN** processing falls behind the camera
@@ -197,45 +209,6 @@ The app SHALL take no more than 120 ms from frame to hazard list, median, on the
 #### Scenario: Low battery
 - **WHEN** the battery is at 15% or less
 - **THEN** walking wakes stop, looks the user asks for still run, and the core is told once
-
-### Requirement: Cloud Vision check
-In phase 1, the app SHALL send the sharpest recent frame to the server's `POST /api/path`, only while cloud help is on, and SHALL place each object found from where its box meets the floor and the tilt saved with that frame, up to 10 metres. Replies older than 2.5 seconds SHALL be thrown away, and the photo SHALL never be stored.
-
-#### Scenario: Chair ahead
-- **WHEN** the user stands still, asks "What's ahead?", and a chair stands 4 metres ahead in the corridor
-- **THEN** a chair is reported at 4 metres within 20%, in near, from a cloud frame
-
-#### Scenario: Cloud help off
-- **WHEN** a look is asked for with cloud help switched off
-- **THEN** no photo is sent and the core is told cloud help is off
-
-#### Scenario: No internet
-- **WHEN** the phone has no network
-- **THEN** no photo is sent and the core is told there is no internet
-
-#### Scenario: Late reply
-- **WHEN** a reply arrives 3 seconds after its photo
-- **THEN** it is thrown away, and the core is told the connection is slow if no reply in that look came in time
-
-#### Scenario: Server errors
-- **WHEN** the server answers `key_not_set`, `off`, `down`, `rate_limited` or `unavailable`
-- **THEN** the core is told the matching reason, with `off` and `key_not_set` both reported as not set up
-
-#### Scenario: Generic box
-- **WHEN** Cloud Vision returns "Chair" and a "Furniture" box covering it
-- **THEN** only the chair is reported
-
-#### Scenario: Not on the floor
-- **WHEN** an object's box ends above the horizon or at the photo's bottom edge
-- **THEN** it is not reported
-
-#### Scenario: Far away
-- **WHEN** an object meets the floor more than 10 metres away
-- **THEN** it is not reported
-
-#### Scenario: Photo not kept
-- **WHEN** a cloud check runs
-- **THEN** the photo is not written to storage or put in a log, and is sent only to the app's own server
 
 ### Requirement: Look by Siri or Back Tap
 The app SHALL offer a Siri phrase, "What's ahead with VoAI", also usable from a shortcut such as Back Tap, that opens the path screen and starts a look. The existing Siri phrase SHALL work as before.

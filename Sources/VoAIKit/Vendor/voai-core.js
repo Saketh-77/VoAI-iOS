@@ -20,6 +20,65 @@ var VoAICore = (() => {
   };
   var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+  // src/language.js
+  function detectLanguage(text, sttLang, probability) {
+    const base = String(sttLang ?? "").split("-")[0];
+    const scripts = Object.keys(LANGUAGES).filter((code) => LANGUAGES[code].script?.test(text));
+    if (scripts.length) {
+      const named2 = scripts.includes(base) || !LANGUAGES[base] && REGISTRY[base] && Number(probability) >= CONFIDENT;
+      return { lang: named2 ? base : scripts[0], confident: true };
+    }
+    if (!REGISTRY[base]) return { lang: null, confident: false };
+    return { lang: base, confident: Number(probability) >= CONFIDENT };
+  }
+  function nextLanguage(current, detected, named2) {
+    if (named2) return named2;
+    return detected.lang && detected.confident ? detected.lang : current;
+  }
+  var LANGUAGES, VOICED, OTHER_NAMES, REGISTRY, replyLanguage, CONFIDENT;
+  var init_language = __esm({
+    "src/language.js"() {
+      LANGUAGES = {
+        en: { bcp47: "en-IN", names: ["english", "अंग्रेज़ी", "अंग्रेजी", "इंग्लिश", "ఇంగ్లీష్", "ఇంగ్లీషు", "ಇಂಗ್ಲಿಷ್", "ಇಂಗ್ಲೀಷ್"] },
+        hi: { bcp47: "hi-IN", names: ["hindi", "हिंदी", "हिन्दी", "హిందీ", "ಹಿಂದಿ"], script: /\p{Script=Devanagari}/u },
+        te: { bcp47: "te-IN", names: ["telugu", "telugulo", "తెలుగు", "తెలుగులో", "तेलुगु", "ತೆಲುಗು"], script: /\p{Script=Telugu}/u },
+        kn: { bcp47: "kn-IN", names: ["kannada", "kannadadalli", "ಕನ್ನಡ", "ಕನ್ನಡದಲ್ಲಿ", "कन्नड़", "కన్నడ"], script: /\p{Script=Kannada}/u },
+        bn: { bcp47: "bn-IN", names: ["bengali", "bangla", "বাংলা"], script: /\p{Script=Bengali}/u },
+        gu: { bcp47: "gu-IN", names: ["gujarati", "ગુજરાતી"], script: /\p{Script=Gujarati}/u },
+        ml: { bcp47: "ml-IN", names: ["malayalam", "മലയാളം"], script: /\p{Script=Malayalam}/u },
+        mr: { bcp47: "mr-IN", names: ["marathi", "मराठी"], script: /\p{Script=Devanagari}/u },
+        // shares Devanagari with Hindi: the server's language name decides
+        od: { bcp47: "od-IN", names: ["odia", "oriya", "ଓଡ଼ିଆ"], script: /\p{Script=Oriya}/u },
+        pa: { bcp47: "pa-IN", names: ["punjabi", "panjabi", "ਪੰਜਾਬੀ"], script: /\p{Script=Gurmukhi}/u },
+        ta: { bcp47: "ta-IN", names: ["tamil", "தமிழ்"], script: /\p{Script=Tamil}/u }
+      };
+      VOICED = ["en", "hi", "te", "kn", "bn", "gu", "ml", "mr", "od", "pa", "ta"];
+      OTHER_NAMES = {
+        as: ["assamese", "অসমীয়া"],
+        brx: ["bodo", "बड़ो"],
+        doi: ["dogri", "डोगरी"],
+        kok: ["konkani", "कोंकणी"],
+        ks: ["kashmiri", "کٲشُر"],
+        mai: ["maithili", "मैथिली"],
+        mni: ["manipuri", "meitei", "মৈতৈলোন্"],
+        ne: ["nepali", "नेपाली"],
+        sa: ["sanskrit", "संस्कृत"],
+        sat: ["santali", "ᱥᱟᱱᱛᱟᱲᱤ"],
+        sd: ["sindhi", "سنڌي"],
+        ur: ["urdu", "اردو"]
+      };
+      REGISTRY = Object.fromEntries([...Object.keys(LANGUAGES), ...Object.keys(OTHER_NAMES)].map((code) => [code, {
+        bcp47: `${code}-IN`,
+        names: LANGUAGES[code]?.names ?? OTHER_NAMES[code],
+        understood: true,
+        voiced: VOICED.includes(code),
+        templated: code in LANGUAGES
+      }]));
+      replyLanguage = (code) => REGISTRY[code]?.voiced && REGISTRY[code].templated ? code : "hi";
+      CONFIDENT = 0.7;
+    }
+  });
+
   // src/reply-text/hi.js
   var hi_exports = {};
   __export(hi_exports, {
@@ -177,7 +236,8 @@ var VoAICore = (() => {
         "aim.closer": "इसे पास लाएँ।",
         "aim.back": "इसे थोड़ा पीछे करें।",
         "aim.steady": "इसे वहीं रोकें।",
-        "path.walk_on": "वॉकिंग मोड चालू है। जब आप रुकेंगे या पूछेंगे कि आगे क्या है, तब मैं रास्ता देखूँगा।",
+        "path.walk_on": "वॉकिंग मोड चालू है। रास्ते में क्या है, मैं बताऊँगा। दवा के लिए वापस कहें।",
+        "path.hint": "आप वॉकिंग मोड में हैं। पूछें आगे क्या है, या दवा के लिए वापस कहें।",
         "path.walk_off": "वॉकिंग मोड बंद है।",
         "path.horizon": "लगभग {n} मीटर आगे रास्ता रुका हुआ है।",
         "path.mid": "{name} लगभग {n} मीटर आगे है।",
@@ -229,9 +289,9 @@ var VoAICore = (() => {
         "pathname.wheelchair": "व्हीलचेयर",
         "pathname.something": "कुछ",
         "pathphrase.look": "आगे क्या है|रास्ता देखो|मेरे रास्ते में क्या है",
-        "pathphrase.walk_on": "वॉकिंग मोड चालू करो|चलने का मोड चालू करो",
-        "pathphrase.walk_off": "वॉकिंग मोड बंद करो|चलने का मोड बंद करो",
-        "pathphrase.again": "फिर से देखो"
+        "pathphrase.walk_on": "वॉकिंग मोड चालू करो|चलने का मोड चालू करो|वॉकिंग मोड|वाकिंग मोड|वॉकिंग मोड ऑन करो",
+        "pathphrase.walk_off": "वॉकिंग मोड बंद करो|चलने का मोड बंद करो|वॉकिंग मोड ऑफ करो",
+        "pathphrase.again": "फिर से देखो|मेरे सामने क्या है|सामने क्या है"
       };
     }
   });
@@ -393,7 +453,8 @@ var VoAICore = (() => {
         "aim.closer": "దీన్ని దగ్గరగా తీసుకురండి.",
         "aim.back": "దీన్ని కొంచెం వెనక్కి జరపండి.",
         "aim.steady": "అక్కడే పట్టుకోండి.",
-        "path.walk_on": "నడక మోడ్ ఆన్ అయింది. మీరు ఆగినప్పుడు లేదా ముందు ఏముందని అడిగినప్పుడు దారిని చూస్తాను.",
+        "path.walk_on": "నడక మోడ్ ఆన్ అయింది. దారిలో ఏముందో చెబుతాను. మందుల కోసం వెనుకకు అనండి.",
+        "path.hint": "మీరు నడక మోడ్‌లో ఉన్నారు. ముందు ఏముందని అడగండి, లేదా మందుల కోసం వెనుకకు అనండి.",
         "path.walk_off": "నడక మోడ్ ఆఫ్ అయింది.",
         "path.horizon": "సుమారు {n} మీటర్ల ముందు దారి అడ్డంగా ఉంది.",
         "path.mid": "{name} సుమారు {n} మీటర్ల ముందు ఉంది.",
@@ -445,9 +506,9 @@ var VoAICore = (() => {
         "pathname.wheelchair": "వీల్‌చైర్",
         "pathname.something": "ఏదో",
         "pathphrase.look": "దారి చూడు",
-        "pathphrase.walk_on": "నడక మోడ్ ఆన్ చేయి",
-        "pathphrase.walk_off": "నడక మోడ్ ఆఫ్ చేయి",
-        "pathphrase.again": "మళ్ళీ చూడు"
+        "pathphrase.walk_on": "నడక మోడ్ ఆన్ చేయి|వాకింగ్ మోడ్|వాకింగ్ మోడ్ ఆన్ చేయి|వాకింగ్ మోడ్ ఆన్ చెయ్యి",
+        "pathphrase.walk_off": "నడక మోడ్ ఆఫ్ చేయి|వాకింగ్ మోడ్ ఆఫ్ చేయి|వాకింగ్ మోడ్ ఆఫ్ చెయ్యి|వాకింగ్ మోడ్ ఆపు",
+        "pathphrase.again": "మళ్ళీ చూడు|నా ముందు ఏముంది|ముందు ఏముంది|ఏముంది|ముందు ఏముందో చూడు|దారిలో ఏముంది"
       };
     }
   });
@@ -609,7 +670,8 @@ var VoAICore = (() => {
         "aim.closer": "ಇದನ್ನು ಹತ್ತಿರ ತನ್ನಿ.",
         "aim.back": "ಇದನ್ನು ಸ್ವಲ್ಪ ಹಿಂದಕ್ಕೆ ಸರಿಸಿ.",
         "aim.steady": "ಅಲ್ಲೇ ಹಿಡಿಯಿರಿ.",
-        "path.walk_on": "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಆಗಿದೆ. ನೀವು ನಿಂತಾಗ ಅಥವಾ ಮುಂದೆ ಏನಿದೆ ಎಂದು ಕೇಳಿದಾಗ ದಾರಿಯನ್ನು ನೋಡುತ್ತೇನೆ.",
+        "path.walk_on": "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಆಗಿದೆ. ದಾರಿಯಲ್ಲಿ ಏನಿದೆ ಎಂದು ಹೇಳುತ್ತೇನೆ. ಔಷಧಿಗಳಿಗಾಗಿ ಹಿಂದೆ ಎನ್ನಿ.",
+        "path.hint": "ನೀವು ನಡಿಗೆ ಮೋಡ್‌ನಲ್ಲಿದ್ದೀರಿ. ಮುಂದೆ ಏನಿದೆ ಎಂದು ಕೇಳಿ, ಅಥವಾ ಔಷಧಿಗಳಿಗಾಗಿ ಹಿಂದೆ ಎನ್ನಿ.",
         "path.walk_off": "ನಡಿಗೆ ಮೋಡ್ ಆಫ್ ಆಗಿದೆ.",
         "path.horizon": "ಸುಮಾರು {n} ಮೀಟರ್ ಮುಂದೆ ದಾರಿ ಅಡ್ಡವಾಗಿದೆ.",
         "path.mid": "{name} ಸುಮಾರು {n} ಮೀಟರ್ ಮುಂದೆ ಇದೆ.",
@@ -661,9 +723,9 @@ var VoAICore = (() => {
         "pathname.wheelchair": "ಗಾಲಿಕುರ್ಚಿ",
         "pathname.something": "ಏನೋ",
         "pathphrase.look": "ದಾರಿ ನೋಡು",
-        "pathphrase.walk_on": "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಮಾಡು",
-        "pathphrase.walk_off": "ನಡಿಗೆ ಮೋಡ್ ಆಫ್ ಮಾಡು",
-        "pathphrase.again": "ಮತ್ತೆ ನೋಡು"
+        "pathphrase.walk_on": "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಮಾಡು|ವಾಕಿಂಗ್ ಮೋಡ್|ವಾಕಿಂಗ್ ಮೋಡ್ ಆನ್ ಮಾಡು",
+        "pathphrase.walk_off": "ನಡಿಗೆ ಮೋಡ್ ಆಫ್ ಮಾಡು|ವಾಕಿಂಗ್ ಮೋಡ್ ಆಫ್ ಮಾಡು",
+        "pathphrase.again": "ಮತ್ತೆ ನೋಡು|ನನ್ನ ಮುಂದೆ ಏನಿದೆ|ಮುಂದೆ ಏನಿದೆ"
       };
     }
   });
@@ -825,7 +887,8 @@ var VoAICore = (() => {
         "aim.closer": "এটি কাছে আনুন।",
         "aim.back": "এটি একটু পিছনে সরান।",
         "aim.steady": "ওখানেই ধরে রাখুন।",
-        "path.walk_on": "হাঁটার মোড চালু। আপনি থামলে বা সামনে কী আছে জিজ্ঞেস করলে আমি পথ দেখব।",
+        "path.walk_on": "হাঁটার মোড চালু হয়েছে। পথে কী আছে আমি বলব। ওষুধের জন্য পিছনে বলুন।",
+        "path.hint": "আপনি হাঁটার মোডে আছেন। সামনে কী আছে জিজ্ঞাসা করুন, বা ওষুধের জন্য পিছনে বলুন।",
         "path.walk_off": "হাঁটার মোড বন্ধ।",
         "path.horizon": "প্রায় {n} মিটার সামনে পথ আটকানো।",
         "path.mid": "{name} প্রায় {n} মিটার সামনে।",
@@ -879,7 +942,7 @@ var VoAICore = (() => {
         "pathphrase.look": "সামনে কী আছে|সামনে কি আছে",
         "pathphrase.walk_on": "হাঁটার মোড চালু করো",
         "pathphrase.walk_off": "হাঁটার মোড বন্ধ করো",
-        "pathphrase.again": "আবার দেখো"
+        "pathphrase.again": "আবার দেখো|আমার সামনে কী আছে|আমার সামনে কি আছে"
       };
     }
   });
@@ -1041,7 +1104,8 @@ var VoAICore = (() => {
         "aim.closer": "તેને નજીક લાવો.",
         "aim.back": "તેને થોડું પાછળ ખસેડો.",
         "aim.steady": "ત્યાં જ પકડી રાખો.",
-        "path.walk_on": "ચાલવાનો મોડ ચાલુ છે. તમે અટકો અથવા આગળ શું છે એમ પૂછો ત્યારે હું રસ્તો જોઈશ.",
+        "path.walk_on": "ચાલવાનો મોડ ચાલુ છે. રસ્તામાં શું છે તે હું કહીશ. દવાઓ માટે પાછા કહો.",
+        "path.hint": "તમે ચાલવાના મોડમાં છો. આગળ શું છે તે પૂછો, અથવા દવાઓ માટે પાછા કહો.",
         "path.walk_off": "ચાલવાનો મોડ બંધ છે.",
         "path.horizon": "લગભગ {n} મીટર આગળ રસ્તો અવરોધાયેલો છે.",
         "path.mid": "{name} લગભગ {n} મીટર આગળ છે.",
@@ -1095,7 +1159,7 @@ var VoAICore = (() => {
         "pathphrase.look": "આગળ શું છે",
         "pathphrase.walk_on": "ચાલવાનો મોડ ચાલુ કરો",
         "pathphrase.walk_off": "ચાલવાનો મોડ બંધ કરો",
-        "pathphrase.again": "ફરી જુઓ"
+        "pathphrase.again": "ફરી જુઓ|મારી સામે શું છે"
       };
     }
   });
@@ -1257,7 +1321,8 @@ var VoAICore = (() => {
         "aim.closer": "ഇത് അടുത്തേക്ക് കൊണ്ടുവരൂ.",
         "aim.back": "ഇത് അൽപ്പം പിന്നിലേക്ക് നീക്കൂ.",
         "aim.steady": "അവിടെത്തന്നെ പിടിക്കൂ.",
-        "path.walk_on": "നടത്ത മോഡ് ഓണാണ്. നിങ്ങൾ നിൽക്കുമ്പോഴോ മുന്നിൽ എന്താണെന്ന് ചോദിക്കുമ്പോഴോ ഞാൻ വഴി നോക്കും.",
+        "path.walk_on": "നടത്ത മോഡ് ഓണാണ്. വഴിയിൽ എന്താണെന്ന് ഞാൻ പറയാം. മരുന്നുകൾക്കായി പിന്നോട്ട് എന്ന് പറയൂ.",
+        "path.hint": "നിങ്ങൾ നടത്ത മോഡിലാണ്. മുന്നിൽ എന്താണെന്ന് ചോദിക്കൂ, അല്ലെങ്കിൽ മരുന്നുകൾക്കായി പിന്നോട്ട് എന്ന് പറയൂ.",
         "path.walk_off": "നടത്ത മോഡ് ഓഫാണ്.",
         "path.horizon": "ഏകദേശം {n} മീറ്റർ മുന്നിൽ വഴി തടസ്സപ്പെട്ടിരിക്കുന്നു.",
         "path.mid": "{name} ഏകദേശം {n} മീറ്റർ മുന്നിലുണ്ട്.",
@@ -1311,7 +1376,7 @@ var VoAICore = (() => {
         "pathphrase.look": "മുന്നിൽ എന്താണ്",
         "pathphrase.walk_on": "നടത്ത മോഡ് ഓണാക്കുക",
         "pathphrase.walk_off": "നടത്ത മോഡ് ഓഫാക്കുക",
-        "pathphrase.again": "വീണ്ടും നോക്കൂ"
+        "pathphrase.again": "വീണ്ടും നോക്കൂ|എന്റെ മുന്നിൽ എന്താണ്"
       };
     }
   });
@@ -1473,7 +1538,8 @@ var VoAICore = (() => {
         "aim.closer": "ते जवळ आणा.",
         "aim.back": "ते थोडं मागे सरकवा.",
         "aim.steady": "तिथेच धरून ठेवा.",
-        "path.walk_on": "चालण्याचा मोड सुरू आहे. तुम्ही थांबल्यावर किंवा पुढे काय आहे असे विचारल्यावर मी रस्ता पाहीन.",
+        "path.walk_on": "चालण्याचा मोड सुरू आहे. वाटेत काय आहे ते मी सांगेन. औषधांसाठी मागे म्हणा.",
+        "path.hint": "तुम्ही चालण्याच्या मोडमध्ये आहात. पुढे काय आहे ते विचारा, किंवा औषधांसाठी मागे म्हणा.",
         "path.walk_off": "चालण्याचा मोड बंद आहे.",
         "path.horizon": "सुमारे {n} मीटर पुढे रस्ता अडलेला आहे.",
         "path.mid": "{name} सुमारे {n} मीटर पुढे आहे.",
@@ -1527,7 +1593,7 @@ var VoAICore = (() => {
         "pathphrase.look": "पुढे काय आहे",
         "pathphrase.walk_on": "चालण्याचा मोड सुरू करा",
         "pathphrase.walk_off": "चालण्याचा मोड बंद करा",
-        "pathphrase.again": "पुन्हा बघा"
+        "pathphrase.again": "पुन्हा बघा|माझ्या समोर काय आहे|समोर काय आहे"
       };
     }
   });
@@ -1689,7 +1755,8 @@ var VoAICore = (() => {
         "aim.closer": "ଏହାକୁ ପାଖକୁ ଆଣନ୍ତୁ।",
         "aim.back": "ଏହାକୁ ଟିକେ ପଛକୁ ଘୁଞ୍ଚାନ୍ତୁ।",
         "aim.steady": "ସେଠାରେ ହିଁ ଧରି ରଖନ୍ତୁ।",
-        "path.walk_on": "ଚାଲିବା ମୋଡ୍ ଚାଲୁ ଅଛି। ଆପଣ ଅଟକିଲେ କିମ୍ବା ଆଗରେ କଣ ଅଛି ପଚାରିଲେ ମୁଁ ରାସ୍ତା ଦେଖିବି।",
+        "path.walk_on": "ଚାଲିବା ମୋଡ୍ ଚାଲୁ ଅଛି। ରାସ୍ତାରେ କଣ ଅଛି ମୁଁ କହିବି। ଔଷଧ ପାଇଁ ପଛକୁ କୁହନ୍ତୁ।",
+        "path.hint": "ଆପଣ ଚାଲିବା ମୋଡରେ ଅଛନ୍ତି। ଆଗରେ କଣ ଅଛି ପଚାରନ୍ତୁ, କିମ୍ବା ଔଷଧ ପାଇଁ ପଛକୁ କୁହନ୍ତୁ।",
         "path.walk_off": "ଚାଲିବା ମୋଡ୍ ବନ୍ଦ ଅଛି।",
         "path.horizon": "ପ୍ରାୟ {n} ମିଟର ଆଗରେ ରାସ୍ତା ଅଟକା ଅଛି।",
         "path.mid": "{name} ପ୍ରାୟ {n} ମିଟର ଆଗରେ ଅଛି।",
@@ -1743,7 +1810,7 @@ var VoAICore = (() => {
         "pathphrase.look": "ଆଗରେ କଣ ଅଛି",
         "pathphrase.walk_on": "ଚାଲିବା ମୋଡ୍ ଚାଲୁ କର",
         "pathphrase.walk_off": "ଚାଲିବା ମୋଡ୍ ବନ୍ଦ କର",
-        "pathphrase.again": "ପୁଣି ଦେଖ"
+        "pathphrase.again": "ପୁଣି ଦେଖ|ମୋ ଆଗରେ କଣ ଅଛି"
       };
     }
   });
@@ -1905,7 +1972,8 @@ var VoAICore = (() => {
         "aim.closer": "ਇਸਨੂੰ ਨੇੜੇ ਲਿਆਓ।",
         "aim.back": "ਇਸਨੂੰ ਥੋੜ੍ਹਾ ਪਿੱਛੇ ਕਰੋ।",
         "aim.steady": "ਉੱਥੇ ਹੀ ਫੜੀ ਰੱਖੋ।",
-        "path.walk_on": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਚਾਲੂ ਹੈ। ਜਦੋਂ ਤੁਸੀਂ ਰੁਕੋਗੇ ਜਾਂ ਪੁੱਛੋਗੇ ਕਿ ਅੱਗੇ ਕੀ ਹੈ, ਮੈਂ ਰਸਤਾ ਦੇਖਾਂਗਾ।",
+        "path.walk_on": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਚਾਲੂ ਹੈ। ਰਸਤੇ ਵਿੱਚ ਕੀ ਹੈ ਮੈਂ ਦੱਸਾਂਗਾ। ਦਵਾਈਆਂ ਲਈ ਪਿੱਛੇ ਕਹੋ।",
+        "path.hint": "ਤੁਸੀਂ ਤੁਰਨ ਵਾਲੇ ਮੋਡ ਵਿੱਚ ਹੋ। ਪੁੱਛੋ ਅੱਗੇ ਕੀ ਹੈ, ਜਾਂ ਦਵਾਈਆਂ ਲਈ ਪਿੱਛੇ ਕਹੋ।",
         "path.walk_off": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਬੰਦ ਹੈ।",
         "path.horizon": "ਲਗਭਗ {n} ਮੀਟਰ ਅੱਗੇ ਰਸਤਾ ਰੁਕਿਆ ਹੋਇਆ ਹੈ।",
         "path.mid": "{name} ਲਗਭਗ {n} ਮੀਟਰ ਅੱਗੇ ਹੈ।",
@@ -1959,7 +2027,7 @@ var VoAICore = (() => {
         "pathphrase.look": "ਅੱਗੇ ਕੀ ਹੈ",
         "pathphrase.walk_on": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਚਾਲੂ ਕਰੋ",
         "pathphrase.walk_off": "ਤੁਰਨ ਵਾਲਾ ਮੋਡ ਬੰਦ ਕਰੋ",
-        "pathphrase.again": "ਦੁਬਾਰਾ ਦੇਖੋ"
+        "pathphrase.again": "ਦੁਬਾਰਾ ਦੇਖੋ|ਮੇਰੇ ਅੱਗੇ ਕੀ ਹੈ"
       };
     }
   });
@@ -2121,7 +2189,8 @@ var VoAICore = (() => {
         "aim.closer": "இதை அருகில் கொண்டு வாருங்கள்.",
         "aim.back": "இதை சற்று பின்னால் நகர்த்துங்கள்.",
         "aim.steady": "அங்கேயே பிடியுங்கள்.",
-        "path.walk_on": "நடை பயன்முறை இயக்கத்தில் உள்ளது. நீங்கள் நின்றாலோ முன்னால் என்ன இருக்கிறது என்று கேட்டாலோ வழியைப் பார்ப்பேன்.",
+        "path.walk_on": "நடை பயன்முறை இயக்கத்தில் உள்ளது. வழியில் என்ன இருக்கிறது என்று சொல்கிறேன். மருந்துகளுக்கு பின்னால் என்று சொல்லுங்கள்.",
+        "path.hint": "நீங்கள் நடை பயன்முறையில் உள்ளீர்கள். முன்னால் என்ன என்று கேளுங்கள், அல்லது மருந்துகளுக்கு பின்னால் என்று சொல்லுங்கள்.",
         "path.walk_off": "நடை பயன்முறை அணைக்கப்பட்டது.",
         "path.horizon": "சுமார் {n} மீட்டர் முன்னால் வழி அடைபட்டுள்ளது.",
         "path.mid": "{name} சுமார் {n} மீட்டர் முன்னால் உள்ளது.",
@@ -2175,8 +2244,260 @@ var VoAICore = (() => {
         "pathphrase.look": "முன்னால் என்ன இருக்கிறது|முன்னால் என்ன",
         "pathphrase.walk_on": "நடை பயன்முறையை இயக்கு",
         "pathphrase.walk_off": "நடை பயன்முறையை அணை",
-        "pathphrase.again": "மீண்டும் பார்"
+        "pathphrase.again": "மீண்டும் பார்|என் முன்னால் என்ன இருக்கிறது|என் முன்னால் என்ன"
       };
+    }
+  });
+
+  // src/templates.js
+  async function loadReplyText(lang) {
+    if (TEMPLATES[lang] || !LAZY[lang]) return;
+    try {
+      TEMPLATES[lang] = (await LAZY[lang]()).default;
+    } catch (error) {
+      console.error(error);
+    }
+  }
+  function formatDate({ year, month, day }, lang) {
+    return new Intl.DateTimeFormat(LANGUAGES[lang].bcp47, { timeZone: "UTC", year: "numeric", month: "long", ...day ? { day: "numeric" } : {} }).format(new Date(Date.UTC(year, month - 1, day ?? 1)));
+  }
+  function render({ id, slots = {} }, lang) {
+    const table = TEMPLATES[lang] ?? en;
+    const values = { ...slots };
+    if (slots.month) values.date = formatDate(slots, lang);
+    if (slots.purposeKey) values.purpose = table[`purpose.${slots.purposeKey}`];
+    if (slots.direction) values.dir = table[`dir.${slots.direction}`];
+    return table[id].replace(/\{(\w+)\}([.।]?)/g, (_, key, stop2) => {
+      const value = String(values[key] ?? "");
+      return /[.।!?]$/.test(value) ? value : value + stop2;
+    });
+  }
+  var en, TEMPLATES, LAZY, renderSegments;
+  var init_templates = __esm({
+    "src/templates.js"() {
+      init_language();
+      en = {
+        "warn.expired": "Warning: this has expired. Please do not take it.",
+        "safety.emergency": "If someone is with you, ask them to help you call 108 now. Call 108.",
+        "dial.trying": "I am trying to open the phone dialer with 108. Press call. If it does not open, tap the Call 108 button.",
+        "dial.manual": "Dial 108 from a phone, or ask someone to. The number is 1 0 8.",
+        "help.unwell": "Please get help from someone nearby, and then contact a doctor.",
+        "doctor.now": "Please consult a doctor right away.",
+        "notice.week": "This medicine expires within 7 days.",
+        "notice.month": "This medicine expires within one month.",
+        "id.name": "This is {name}.",
+        "id.purpose": "This is {name}, {purpose}.",
+        "look.still": "I can see {name}. Hold it there, I'm still reading the rest.",
+        "offer.declined": "Okay.",
+        "strip.different": "This is a different strip.",
+        "id.confirm_doctor": "Please confirm with a doctor or pharmacist before taking it.",
+        "purpose.fever": "a fever tablet",
+        "purpose.allergy": "an allergy tablet",
+        "purpose.acidity": "a tablet for acidity",
+        "purpose.pain": "a pain relief tablet",
+        "purpose.antibiotic": "an antibiotic",
+        "purpose.sugar": "a tablet for blood sugar",
+        "purpose.pressure": "a tablet for blood pressure",
+        "usual.fever": "Medicines like this are usually taken to bring down a fever and ease mild aches.",
+        "usual.allergy": "Medicines like this are usually taken to ease allergy signs such as sneezing, a runny nose or itching.",
+        "usual.acidity": "Medicines like this are usually taken to reduce stomach acid, for heartburn or acidity.",
+        "usual.pain": "Medicines like this are usually taken to relieve pain and swelling.",
+        "usual.antibiotic": "Medicines like this are usually taken for bacterial infections, and only when a doctor prescribes them.",
+        "usual.sugar": "Medicines like this are usually taken to control blood sugar in diabetes.",
+        "usual.pressure": "Medicines like this are usually taken to lower high blood pressure.",
+        "expiry.in": "Expires in {n} months.",
+        "expiry.in_one": "Expires in one month.",
+        "expiry.date": "The expiry is on {date}.",
+        "comp.printed": "It contains {text}.",
+        "comp.generic": "Its generic name is {text}.",
+        "comp.ingredient": "Its active ingredient is {name}.",
+        "comp.none": "I can't read what it contains.",
+        "detail.value": "The {label} is {value}.",
+        "detail.made": "It was made in {date}.",
+        "detail.none": "That is not found on the label.",
+        "shelf.about": "This is about {name}, which you showed earlier.",
+        "shelf.no_count": "I did not count {name} when you showed it.",
+        "shelf.expires": "Expiring in {when}: {names}.",
+        "shelf.made": "Made in {when}: {names}.",
+        "shelf.none": "None of the medicines you showed matches {when}.",
+        "shelf.list": "You showed me {names}.",
+        "shelf.empty": "You have not shown me any medicine yet.",
+        "shelf.unseen": "I have not seen {name} in this session.",
+        "expiry.lone": "{date} is printed, but no label says it is the expiry.",
+        "desc.generic": "It is {text}.",
+        "desc.maker": "It is made by {text}.",
+        "expiry.new_one": "Please get a new one.",
+        "expiry.today": "It expires today, so you can still take it today.",
+        "expiry.day_left": "It has 1 day left, so you can still take it.",
+        "expiry.days_left": "It has {n} days left, so you can still take it.",
+        "expiry.good_month": "It is good for about one more month.",
+        "expiry.good_months": "It is good for about {n} more months.",
+        "expiry.good_year": "It is good for more than a year.",
+        "expiry.good_years": "It is good for more than {n} years.",
+        "qty.pack": "The pack prints {n} tablets.",
+        "unreadable.name": "I can't read the name.",
+        "unreadable.expiry": "The expiry date is not found.",
+        "count.visible": "I can see {n} tablets.",
+        "count.visible_one": "I can see 1 tablet.",
+        "count.empty": "{empty} pockets are empty.",
+        "count.empty_one": "1 pocket is empty.",
+        "count.empty_none": "None are empty.",
+        "count.from_pack": "The strip holds {total}. I can see {empty} used, so {n} should be left.",
+        "count.need_total": "I can see {empty} used. Show me the side that says how many the strip holds, and I will work out what is left.",
+        "count.used_only": "I can see {empty} used, but I can't tell how many are left. Please ask someone to count them.",
+        "text.lines": "It says: {text}.",
+        "text.more": "There is more. Do you want me to go on?",
+        "text.none": "I can't read any text on it yet.",
+        "text.no_dose": "Ask me for the dosage separately.",
+        "count.show_strip": "Please show me the entire strip.",
+        "count.one_strip": "I can see more than one strip. Please show me just one.",
+        "count.several": "I can still see more than one strip, so I can't count them. Please ask someone to count them.",
+        "count.give_up": "I can't count the tablets. Please ask someone to count them.",
+        "count.why_unavailable": "The counting service is not available right now. Please ask someone to count them.",
+        "count.turn_strip": "I can't see any tablets. Please show the side where the tablets show through clear plastic, and hold it still in good light.",
+        "count.hold_still": "I got different numbers. Please hold the strip still, in good light.",
+        "count.hold_still_light": "The picture was too blurry. Please hold still and use more light.",
+        "count.approx": "I can see at least {n} tablets, but {unsure} pockets were hard to see, so I can't give an exact number. Hold the strip flat in good light and ask me again.",
+        "count.approx_one": "I can see at least {n} tablets, but 1 pocket was hard to see, so I can't give an exact number. Hold the strip flat in good light and ask me again.",
+        "count.glare": "Some pockets were hard to see. Please hold the strip flat, tilt it away from any shine, and use good light.",
+        "nutrition.rows": "The label says: {text}.",
+        "nutrition.none": "I can't read the nutrition information.",
+        "dose.printed": "The label says: {text}.",
+        "dose.none": "I can't read any dosage on this label. I can't advise a dose. Please ask a doctor.",
+        "dose.withheld": "The expiry date is not found, so I won't read the dosage. Please ask a doctor.",
+        "rec.none": "I can't recommend a medicine. Please consult a doctor or pharmacist.",
+        "safety.printed": "The label says: {text}.",
+        "safety.ask": "Please ask a doctor or pharmacist about it.",
+        "safety.cannot_tell": "I can't tell that from this label. Please ask a doctor or pharmacist.",
+        "more.said": "You said you have taken {n}.",
+        "more.said_one": "You said you have taken one.",
+        "more.said_some": "You said you have already taken it.",
+        "more.cant_tell": "I can't tell how many are left.",
+        "more.advise": "I can't advise how many to take. Please consult a doctor.",
+        "took.ack": "I can't advise how many to take. If you feel unwell, get help and contact a doctor.",
+        "risk.question": "Do you understand the risk?",
+        "risk.reask": "About {name}: Do you understand the risk?",
+        "risk.ok": "Okay.",
+        "heard.you_said": "You said: {text}.",
+        "unclear.repeat": "I couldn't hear that clearly. Please say it again, or move somewhere quieter.",
+        "unclear.label": "I can read this on the label: {name}.",
+        "unclear.no_label": "I can't read the label right now.",
+        "confirm.all": "Do you want to know what this medicine is?",
+        "confirm.expiry": "Do you want to know the expiry date?",
+        "confirm.count": "Do you want to know how many tablets are left?",
+        "confirm.dose": "Do you want to know the dosage printed on the label?",
+        "unclear.again": "Please ask your question again, and show the medicine clearly.",
+        "blur.readable": "I can read: {name}.",
+        "blur.move": "Move the medicine {dir} so I can see it.",
+        "blur.slowly": "Move it slowly.",
+        "dir.left": "left",
+        "dir.right": "right",
+        "dir.up": "up",
+        "dir.down": "down",
+        "blur.closer": "Move the medicine closer to the camera.",
+        "blur.farther": "Move the medicine farther from the camera.",
+        "cue.turn_over": "Please flip the strip over, or turn it sideways, and hold it still.",
+        "cue.hold_still": "Please hold the phone still.",
+        "cue.wipe_lens": "Please wipe the camera lens.",
+        "cue.point_camera": "Please point the camera at the medicine.",
+        "photo.countdown": "Taking a photo in 3, 2, 1.",
+        "retry.final": "I can't confirm what is on this label. Please ask someone to check it before you take this medicine.",
+        "retry.no_expiry": "The expiry date of {name} is not found. Please ask someone to check it before you take this medicine.",
+        "ack": "Okay.",
+        "scene.offline": "I can't describe surroundings offline.",
+        "general.offline": "I can't answer that right now.",
+        "cloud.blocked": "I can't answer that. Please ask a doctor or pharmacist.",
+        "cloud.text": "{text}",
+        "cloud.no_key": "Cloud key is not set.",
+        "finish.first": "Let's finish this first.",
+        "paused": "No problem. Take your time.",
+        "queue.full": "I can hold only three questions. Please ask the others after these.",
+        "lang.changed": "Okay, I will speak English.",
+        "lang.fallback": "I understand your language, but for now I will answer in Hindi.",
+        "torch.unavailable": "The torch is unavailable on this device.",
+        "settings.sample": "This is how fast I will speak.",
+        "app.ready": "I'm ready. Show me a medicine, or ask me a question.",
+        "aim.hint": "Hold the medicine in front of the camera, about a hand away.",
+        "aim.left": "Move it left.",
+        "aim.right": "Move it right.",
+        "aim.up": "Move it up.",
+        "aim.down": "Move it down.",
+        "aim.closer": "Bring it closer.",
+        "aim.back": "Move it back a little.",
+        "aim.steady": "Hold it there.",
+        "path.walk_on": "Walking mode is on. I'll tell you what's in the way. Say back for medicines.",
+        "path.hint": "You're in walking mode. Say what's ahead, or say back for medicines.",
+        "path.walk_off": "Walking mode is off.",
+        "path.horizon": "Path blocked about {n} metres ahead.",
+        "path.mid": "{name} about {n} metres ahead.",
+        "path.near_left": "{name} {n} metres, step left.",
+        "path.near_right": "{name} {n} metres, step right.",
+        "path.near_blocked": "{name} {n} metres, path blocked.",
+        "path.stop": "Stop! {name}.",
+        "path.stop_head": "Stop! Something at head height.",
+        "path.stop_drop": "Stop! Steps down.",
+        "path.stop_vehicle": "Stop! Vehicle approaching.",
+        "path.crowded": "Crowded path ahead, walk slowly with your cane.",
+        "path.nothing": "I don't see anything ahead. Keep using your cane.",
+        "path.hold": "Hold the phone at chest level, facing forward.",
+        "path.dark": "It's dark, so I can only see a few metres. Keep using your cane.",
+        "path.slow": "This phone is slow, so I can only warn up to 10 metres.",
+        "path.hot": "The phone is too hot. Path checks are paused.",
+        "path.battery": "Battery is low, so I check the path only when you ask.",
+        "path.no_model": "Path checks aren't installed on this phone.",
+        "path.camera_busy": "The camera is reading a medicine. Ask again when it's done.",
+        "path.unavailable": "This phone can't check the path.",
+        "path.offline": "I need the internet to check the path.",
+        "path.cloud_off": "Checking the path uses cloud help. Turn it on in settings to use it.",
+        "path.key_not_set": "Path checks are not set up on the server.",
+        "path.down": "The path check service isn't working right now. Keep using your cane.",
+        "path.slow_network": "The connection is too slow to check the path. Keep using your cane.",
+        "path.rate_limited": "Too many path checks just now. Try again in a minute.",
+        "pathname.person": "Person",
+        "pathname.chair": "Chair",
+        "pathname.table": "Table",
+        "pathname.bench": "Bench",
+        "pathname.couch": "Sofa",
+        "pathname.door": "Door",
+        "pathname.stairs": "Stairs",
+        "pathname.box": "Box",
+        "pathname.bicycle": "Bicycle",
+        "pathname.motorcycle": "Motorcycle",
+        "pathname.car": "Car",
+        "pathname.bus": "Bus",
+        "pathname.truck": "Truck",
+        "pathname.dog": "Dog",
+        "pathname.cat": "Cat",
+        "pathname.cow": "Cow",
+        "pathname.tree": "Tree",
+        "pathname.pole": "Pole",
+        "pathname.sign": "Sign board",
+        "pathname.bin": "Dustbin",
+        "pathname.plant": "Plant",
+        "pathname.suitcase": "Suitcase",
+        "pathname.wheelchair": "Wheelchair",
+        "pathname.something": "Something",
+        // Whole sentences that start or stop a path check ('|' between them), compared after clean(). Each language's own
+        // script is in its reply text, loaded when the user speaks it; English and romanised forms are here.
+        "pathphrase.look": "what's ahead|what is ahead|whats ahead|anything ahead|is anything ahead|anything in my way|is anything in my way|what's in my way|what is in my way|check the path|check my path|check path|aage kya hai|age kya hai|rasta dekho|mundu emundi|mundu emundhi|daari chudu|dari chudu|munde enide|daari nodu",
+        "pathphrase.walk_on": "start walking mode|open walking mode|walking mode on|turn on walking mode|switch on walking mode|walking mode|walking mode chalu karo|walking mode on cheyyi|walking mode on maadu",
+        "pathphrase.walk_off": "stop walking mode|walking mode off|turn off walking mode|switch off walking mode|close walking mode|exit walking mode|walking mode band karo|walking mode off cheyyi|walking mode off maadu",
+        "pathphrase.again": "check again|look again|again|once more|phir se dekho|malli chudu|matte nodu|what's in front of me|what is in front of me|whats in front of me|what's around me|what is around me|what do you see"
+      };
+      TEMPLATES = { en };
+      LAZY = {
+        hi: () => Promise.resolve().then(() => (init_hi(), hi_exports)),
+        te: () => Promise.resolve().then(() => (init_te(), te_exports)),
+        kn: () => Promise.resolve().then(() => (init_kn(), kn_exports)),
+        bn: () => Promise.resolve().then(() => (init_bn(), bn_exports)),
+        gu: () => Promise.resolve().then(() => (init_gu(), gu_exports)),
+        ml: () => Promise.resolve().then(() => (init_ml(), ml_exports)),
+        mr: () => Promise.resolve().then(() => (init_mr(), mr_exports)),
+        od: () => Promise.resolve().then(() => (init_od(), od_exports)),
+        pa: () => Promise.resolve().then(() => (init_pa(), pa_exports)),
+        ta: () => Promise.resolve().then(() => (init_ta(), ta_exports))
+      };
+      renderSegments = (segments, lang) => segments.map((s) => render(s, lang)).join(" ");
     }
   });
 
@@ -2538,13 +2859,27 @@ var VoAICore = (() => {
       held = null;
       if (action && onPath()) await sayPath(action.say, action.vars, { urgent: true });
     }
-    return { start, frame, end, leaving, flushHeld, held: () => Boolean(held) };
+    let hintAt = -Infinity;
+    async function aside({ text: said, sttLang, probability }, again) {
+      const { lang } = detectLanguage(said, sttLang, probability);
+      if (lang) await loadReplyText(replyLanguage(lang));
+      if (!onPath()) return void 0;
+      if (hub.pathMode(said)) return again();
+      if (said.split(/\s+/).length < 2 || speaking || ports.now() - hintAt < HINT_GAP_MS) return void 0;
+      hintAt = ports.now();
+      const to = lang ? replyLanguage(lang) : state.lang;
+      return ports.say(render({ id: "path.hint" }, to), to);
+    }
+    return { aside, start, frame, end, leaving, flushHeld, held: () => Boolean(held) };
   }
-  var CUE_STOPS_AFTER_MS;
+  var HINT_GAP_MS, CUE_STOPS_AFTER_MS;
   var init_path_live = __esm({
     "src/path-live.js"() {
       init_haptics();
       init_obstacles();
+      init_templates();
+      init_language();
+      HINT_GAP_MS = 2e4;
       CUE_STOPS_AFTER_MS = 2e3;
     }
   });
@@ -2579,59 +2914,8 @@ var VoAICore = (() => {
     unrotate: () => unrotate
   });
 
-  // src/language.js
-  var LANGUAGES = {
-    en: { bcp47: "en-IN", names: ["english", "अंग्रेज़ी", "अंग्रेजी", "इंग्लिश", "ఇంగ్లీష్", "ఇంగ్లీషు", "ಇಂಗ್ಲಿಷ್", "ಇಂಗ್ಲೀಷ್"] },
-    hi: { bcp47: "hi-IN", names: ["hindi", "हिंदी", "हिन्दी", "హిందీ", "ಹಿಂದಿ"], script: /\p{Script=Devanagari}/u },
-    te: { bcp47: "te-IN", names: ["telugu", "telugulo", "తెలుగు", "తెలుగులో", "तेलुगु", "ತೆಲುಗು"], script: /\p{Script=Telugu}/u },
-    kn: { bcp47: "kn-IN", names: ["kannada", "kannadadalli", "ಕನ್ನಡ", "ಕನ್ನಡದಲ್ಲಿ", "कन्नड़", "కన్నడ"], script: /\p{Script=Kannada}/u },
-    bn: { bcp47: "bn-IN", names: ["bengali", "bangla", "বাংলা"], script: /\p{Script=Bengali}/u },
-    gu: { bcp47: "gu-IN", names: ["gujarati", "ગુજરાતી"], script: /\p{Script=Gujarati}/u },
-    ml: { bcp47: "ml-IN", names: ["malayalam", "മലയാളം"], script: /\p{Script=Malayalam}/u },
-    mr: { bcp47: "mr-IN", names: ["marathi", "मराठी"], script: /\p{Script=Devanagari}/u },
-    // shares Devanagari with Hindi: the server's language name decides
-    od: { bcp47: "od-IN", names: ["odia", "oriya", "ଓଡ଼ିଆ"], script: /\p{Script=Oriya}/u },
-    pa: { bcp47: "pa-IN", names: ["punjabi", "panjabi", "ਪੰਜਾਬੀ"], script: /\p{Script=Gurmukhi}/u },
-    ta: { bcp47: "ta-IN", names: ["tamil", "தமிழ்"], script: /\p{Script=Tamil}/u }
-  };
-  var VOICED = ["en", "hi", "te", "kn", "bn", "gu", "ml", "mr", "od", "pa", "ta"];
-  var OTHER_NAMES = {
-    as: ["assamese", "অসমীয়া"],
-    brx: ["bodo", "बड़ो"],
-    doi: ["dogri", "डोगरी"],
-    kok: ["konkani", "कोंकणी"],
-    ks: ["kashmiri", "کٲشُر"],
-    mai: ["maithili", "मैथिली"],
-    mni: ["manipuri", "meitei", "মৈতৈলোন্"],
-    ne: ["nepali", "नेपाली"],
-    sa: ["sanskrit", "संस्कृत"],
-    sat: ["santali", "ᱥᱟᱱᱛᱟᱲᱤ"],
-    sd: ["sindhi", "سنڌي"],
-    ur: ["urdu", "اردو"]
-  };
-  var REGISTRY = Object.fromEntries([...Object.keys(LANGUAGES), ...Object.keys(OTHER_NAMES)].map((code) => [code, {
-    bcp47: `${code}-IN`,
-    names: LANGUAGES[code]?.names ?? OTHER_NAMES[code],
-    understood: true,
-    voiced: VOICED.includes(code),
-    templated: code in LANGUAGES
-  }]));
-  var replyLanguage = (code) => REGISTRY[code]?.voiced && REGISTRY[code].templated ? code : "hi";
-  var CONFIDENT = 0.7;
-  function detectLanguage(text, sttLang, probability) {
-    const base = String(sttLang ?? "").split("-")[0];
-    const scripts = Object.keys(LANGUAGES).filter((code) => LANGUAGES[code].script?.test(text));
-    if (scripts.length) {
-      const named2 = scripts.includes(base) || !LANGUAGES[base] && REGISTRY[base] && Number(probability) >= CONFIDENT;
-      return { lang: named2 ? base : scripts[0], confident: true };
-    }
-    if (!REGISTRY[base]) return { lang: null, confident: false };
-    return { lang: base, confident: Number(probability) >= CONFIDENT };
-  }
-  function nextLanguage(current, detected, named2) {
-    if (named2) return named2;
-    return detected.lang && detected.confident ? detected.lang : current;
-  }
+  // src/intent.js
+  init_language();
 
   // src/ingredients.js
   var INGREDIENTS = {
@@ -3584,250 +3868,9 @@ var VoAICore = (() => {
     return null;
   }
 
-  // src/templates.js
-  var en = {
-    "warn.expired": "Warning: this has expired. Please do not take it.",
-    "safety.emergency": "If someone is with you, ask them to help you call 108 now. Call 108.",
-    "dial.trying": "I am trying to open the phone dialer with 108. Press call. If it does not open, tap the Call 108 button.",
-    "dial.manual": "Dial 108 from a phone, or ask someone to. The number is 1 0 8.",
-    "help.unwell": "Please get help from someone nearby, and then contact a doctor.",
-    "doctor.now": "Please consult a doctor right away.",
-    "notice.week": "This medicine expires within 7 days.",
-    "notice.month": "This medicine expires within one month.",
-    "id.name": "This is {name}.",
-    "id.purpose": "This is {name}, {purpose}.",
-    "look.still": "I can see {name}. Hold it there, I'm still reading the rest.",
-    "offer.declined": "Okay.",
-    "strip.different": "This is a different strip.",
-    "id.confirm_doctor": "Please confirm with a doctor or pharmacist before taking it.",
-    "purpose.fever": "a fever tablet",
-    "purpose.allergy": "an allergy tablet",
-    "purpose.acidity": "a tablet for acidity",
-    "purpose.pain": "a pain relief tablet",
-    "purpose.antibiotic": "an antibiotic",
-    "purpose.sugar": "a tablet for blood sugar",
-    "purpose.pressure": "a tablet for blood pressure",
-    "usual.fever": "Medicines like this are usually taken to bring down a fever and ease mild aches.",
-    "usual.allergy": "Medicines like this are usually taken to ease allergy signs such as sneezing, a runny nose or itching.",
-    "usual.acidity": "Medicines like this are usually taken to reduce stomach acid, for heartburn or acidity.",
-    "usual.pain": "Medicines like this are usually taken to relieve pain and swelling.",
-    "usual.antibiotic": "Medicines like this are usually taken for bacterial infections, and only when a doctor prescribes them.",
-    "usual.sugar": "Medicines like this are usually taken to control blood sugar in diabetes.",
-    "usual.pressure": "Medicines like this are usually taken to lower high blood pressure.",
-    "expiry.in": "Expires in {n} months.",
-    "expiry.in_one": "Expires in one month.",
-    "expiry.date": "The expiry is on {date}.",
-    "comp.printed": "It contains {text}.",
-    "comp.generic": "Its generic name is {text}.",
-    "comp.ingredient": "Its active ingredient is {name}.",
-    "comp.none": "I can't read what it contains.",
-    "detail.value": "The {label} is {value}.",
-    "detail.made": "It was made in {date}.",
-    "detail.none": "That is not found on the label.",
-    "shelf.about": "This is about {name}, which you showed earlier.",
-    "shelf.no_count": "I did not count {name} when you showed it.",
-    "shelf.expires": "Expiring in {when}: {names}.",
-    "shelf.made": "Made in {when}: {names}.",
-    "shelf.none": "None of the medicines you showed matches {when}.",
-    "shelf.list": "You showed me {names}.",
-    "shelf.empty": "You have not shown me any medicine yet.",
-    "shelf.unseen": "I have not seen {name} in this session.",
-    "expiry.lone": "{date} is printed, but no label says it is the expiry.",
-    "desc.generic": "It is {text}.",
-    "desc.maker": "It is made by {text}.",
-    "expiry.new_one": "Please get a new one.",
-    "expiry.today": "It expires today, so you can still take it today.",
-    "expiry.day_left": "It has 1 day left, so you can still take it.",
-    "expiry.days_left": "It has {n} days left, so you can still take it.",
-    "expiry.good_month": "It is good for about one more month.",
-    "expiry.good_months": "It is good for about {n} more months.",
-    "expiry.good_year": "It is good for more than a year.",
-    "expiry.good_years": "It is good for more than {n} years.",
-    "qty.pack": "The pack prints {n} tablets.",
-    "unreadable.name": "I can't read the name.",
-    "unreadable.expiry": "The expiry date is not found.",
-    "count.visible": "I can see {n} tablets.",
-    "count.visible_one": "I can see 1 tablet.",
-    "count.empty": "{empty} pockets are empty.",
-    "count.empty_one": "1 pocket is empty.",
-    "count.empty_none": "None are empty.",
-    "count.from_pack": "The strip holds {total}. I can see {empty} used, so {n} should be left.",
-    "count.need_total": "I can see {empty} used. Show me the side that says how many the strip holds, and I will work out what is left.",
-    "count.used_only": "I can see {empty} used, but I can't tell how many are left. Please ask someone to count them.",
-    "text.lines": "It says: {text}.",
-    "text.more": "There is more. Do you want me to go on?",
-    "text.none": "I can't read any text on it yet.",
-    "text.no_dose": "Ask me for the dosage separately.",
-    "count.show_strip": "Please show me the entire strip.",
-    "count.one_strip": "I can see more than one strip. Please show me just one.",
-    "count.several": "I can still see more than one strip, so I can't count them. Please ask someone to count them.",
-    "count.give_up": "I can't count the tablets. Please ask someone to count them.",
-    "count.why_unavailable": "The counting service is not available right now. Please ask someone to count them.",
-    "count.turn_strip": "I can't see any tablets. Please show the side where the tablets show through clear plastic, and hold it still in good light.",
-    "count.hold_still": "I got different numbers. Please hold the strip still, in good light.",
-    "count.hold_still_light": "The picture was too blurry. Please hold still and use more light.",
-    "count.approx": "I can see at least {n} tablets, but {unsure} pockets were hard to see, so I can't give an exact number. Hold the strip flat in good light and ask me again.",
-    "count.approx_one": "I can see at least {n} tablets, but 1 pocket was hard to see, so I can't give an exact number. Hold the strip flat in good light and ask me again.",
-    "count.glare": "Some pockets were hard to see. Please hold the strip flat, tilt it away from any shine, and use good light.",
-    "nutrition.rows": "The label says: {text}.",
-    "nutrition.none": "I can't read the nutrition information.",
-    "dose.printed": "The label says: {text}.",
-    "dose.none": "I can't read any dosage on this label. I can't advise a dose. Please ask a doctor.",
-    "dose.withheld": "The expiry date is not found, so I won't read the dosage. Please ask a doctor.",
-    "rec.none": "I can't recommend a medicine. Please consult a doctor or pharmacist.",
-    "safety.printed": "The label says: {text}.",
-    "safety.ask": "Please ask a doctor or pharmacist about it.",
-    "safety.cannot_tell": "I can't tell that from this label. Please ask a doctor or pharmacist.",
-    "more.said": "You said you have taken {n}.",
-    "more.said_one": "You said you have taken one.",
-    "more.said_some": "You said you have already taken it.",
-    "more.cant_tell": "I can't tell how many are left.",
-    "more.advise": "I can't advise how many to take. Please consult a doctor.",
-    "took.ack": "I can't advise how many to take. If you feel unwell, get help and contact a doctor.",
-    "risk.question": "Do you understand the risk?",
-    "risk.reask": "About {name}: Do you understand the risk?",
-    "risk.ok": "Okay.",
-    "heard.you_said": "You said: {text}.",
-    "unclear.repeat": "I couldn't hear that clearly. Please say it again, or move somewhere quieter.",
-    "unclear.label": "I can read this on the label: {name}.",
-    "unclear.no_label": "I can't read the label right now.",
-    "confirm.all": "Do you want to know what this medicine is?",
-    "confirm.expiry": "Do you want to know the expiry date?",
-    "confirm.count": "Do you want to know how many tablets are left?",
-    "confirm.dose": "Do you want to know the dosage printed on the label?",
-    "unclear.again": "Please ask your question again, and show the medicine clearly.",
-    "blur.readable": "I can read: {name}.",
-    "blur.move": "Move the medicine {dir} so I can see it.",
-    "blur.slowly": "Move it slowly.",
-    "dir.left": "left",
-    "dir.right": "right",
-    "dir.up": "up",
-    "dir.down": "down",
-    "blur.closer": "Move the medicine closer to the camera.",
-    "blur.farther": "Move the medicine farther from the camera.",
-    "cue.turn_over": "Please flip the strip over, or turn it sideways, and hold it still.",
-    "cue.hold_still": "Please hold the phone still.",
-    "cue.wipe_lens": "Please wipe the camera lens.",
-    "cue.point_camera": "Please point the camera at the medicine.",
-    "photo.countdown": "Taking a photo in 3, 2, 1.",
-    "retry.final": "I can't confirm what is on this label. Please ask someone to check it before you take this medicine.",
-    "retry.no_expiry": "The expiry date of {name} is not found. Please ask someone to check it before you take this medicine.",
-    "ack": "Okay.",
-    "scene.offline": "I can't describe surroundings offline.",
-    "general.offline": "I can't answer that right now.",
-    "cloud.blocked": "I can't answer that. Please ask a doctor or pharmacist.",
-    "cloud.text": "{text}",
-    "cloud.no_key": "Cloud key is not set.",
-    "finish.first": "Let's finish this first.",
-    "paused": "No problem. Take your time.",
-    "queue.full": "I can hold only three questions. Please ask the others after these.",
-    "lang.changed": "Okay, I will speak English.",
-    "lang.fallback": "I understand your language, but for now I will answer in Hindi.",
-    "torch.unavailable": "The torch is unavailable on this device.",
-    "settings.sample": "This is how fast I will speak.",
-    "app.ready": "I'm ready. Show me a medicine, or ask me a question.",
-    "aim.hint": "Hold the medicine in front of the camera, about a hand away.",
-    "aim.left": "Move it left.",
-    "aim.right": "Move it right.",
-    "aim.up": "Move it up.",
-    "aim.down": "Move it down.",
-    "aim.closer": "Bring it closer.",
-    "aim.back": "Move it back a little.",
-    "aim.steady": "Hold it there.",
-    "path.walk_on": "Walking mode is on. I'll check the path when you stop, or when you ask what's ahead.",
-    "path.walk_off": "Walking mode is off.",
-    "path.horizon": "Path blocked about {n} metres ahead.",
-    "path.mid": "{name} about {n} metres ahead.",
-    "path.near_left": "{name} {n} metres, step left.",
-    "path.near_right": "{name} {n} metres, step right.",
-    "path.near_blocked": "{name} {n} metres, path blocked.",
-    "path.stop": "Stop! {name}.",
-    "path.stop_head": "Stop! Something at head height.",
-    "path.stop_drop": "Stop! Steps down.",
-    "path.stop_vehicle": "Stop! Vehicle approaching.",
-    "path.crowded": "Crowded path ahead, walk slowly with your cane.",
-    "path.nothing": "I don't see anything ahead. Keep using your cane.",
-    "path.hold": "Hold the phone at chest level, facing forward.",
-    "path.dark": "It's dark, so I can only see a few metres. Keep using your cane.",
-    "path.slow": "This phone is slow, so I can only warn up to 10 metres.",
-    "path.hot": "The phone is too hot. Path checks are paused.",
-    "path.battery": "Battery is low, so I check the path only when you ask.",
-    "path.no_model": "Path checks aren't installed on this phone.",
-    "path.camera_busy": "The camera is reading a medicine. Ask again when it's done.",
-    "path.unavailable": "This phone can't check the path.",
-    "path.offline": "I need the internet to check the path.",
-    "path.cloud_off": "Checking the path uses cloud help. Turn it on in settings to use it.",
-    "path.key_not_set": "Path checks are not set up on the server.",
-    "path.down": "The path check service isn't working right now. Keep using your cane.",
-    "path.slow_network": "The connection is too slow to check the path. Keep using your cane.",
-    "path.rate_limited": "Too many path checks just now. Try again in a minute.",
-    "pathname.person": "Person",
-    "pathname.chair": "Chair",
-    "pathname.table": "Table",
-    "pathname.bench": "Bench",
-    "pathname.couch": "Sofa",
-    "pathname.door": "Door",
-    "pathname.stairs": "Stairs",
-    "pathname.box": "Box",
-    "pathname.bicycle": "Bicycle",
-    "pathname.motorcycle": "Motorcycle",
-    "pathname.car": "Car",
-    "pathname.bus": "Bus",
-    "pathname.truck": "Truck",
-    "pathname.dog": "Dog",
-    "pathname.cat": "Cat",
-    "pathname.cow": "Cow",
-    "pathname.tree": "Tree",
-    "pathname.pole": "Pole",
-    "pathname.sign": "Sign board",
-    "pathname.bin": "Dustbin",
-    "pathname.plant": "Plant",
-    "pathname.suitcase": "Suitcase",
-    "pathname.wheelchair": "Wheelchair",
-    "pathname.something": "Something",
-    // Whole sentences that start or stop a path check ('|' between them), compared after clean(). Each language's own
-    // script is in its reply text, loaded when the user speaks it; English and romanised forms are here.
-    "pathphrase.look": "what's ahead|what is ahead|whats ahead|anything ahead|is anything ahead|anything in my way|is anything in my way|what's in my way|what is in my way|check the path|check my path|check path|aage kya hai|age kya hai|rasta dekho|mundu emundi|mundu emundhi|daari chudu|dari chudu|munde enide|daari nodu",
-    "pathphrase.walk_on": "start walking mode|open walking mode|walking mode on|turn on walking mode|switch on walking mode|walking mode|walking mode chalu karo|walking mode on cheyyi|walking mode on maadu",
-    "pathphrase.walk_off": "stop walking mode|walking mode off|turn off walking mode|switch off walking mode|close walking mode|exit walking mode|walking mode band karo|walking mode off cheyyi|walking mode off maadu",
-    "pathphrase.again": "check again|look again|again|once more|phir se dekho|malli chudu|matte nodu"
-  };
-  var TEMPLATES = { en };
-  var LAZY = {
-    hi: () => Promise.resolve().then(() => (init_hi(), hi_exports)),
-    te: () => Promise.resolve().then(() => (init_te(), te_exports)),
-    kn: () => Promise.resolve().then(() => (init_kn(), kn_exports)),
-    bn: () => Promise.resolve().then(() => (init_bn(), bn_exports)),
-    gu: () => Promise.resolve().then(() => (init_gu(), gu_exports)),
-    ml: () => Promise.resolve().then(() => (init_ml(), ml_exports)),
-    mr: () => Promise.resolve().then(() => (init_mr(), mr_exports)),
-    od: () => Promise.resolve().then(() => (init_od(), od_exports)),
-    pa: () => Promise.resolve().then(() => (init_pa(), pa_exports)),
-    ta: () => Promise.resolve().then(() => (init_ta(), ta_exports))
-  };
-  async function loadReplyText(lang) {
-    if (TEMPLATES[lang] || !LAZY[lang]) return;
-    try {
-      TEMPLATES[lang] = (await LAZY[lang]()).default;
-    } catch (error) {
-      console.error(error);
-    }
-  }
-  function formatDate({ year, month, day }, lang) {
-    return new Intl.DateTimeFormat(LANGUAGES[lang].bcp47, { timeZone: "UTC", year: "numeric", month: "long", ...day ? { day: "numeric" } : {} }).format(new Date(Date.UTC(year, month - 1, day ?? 1)));
-  }
-  function render({ id, slots = {} }, lang) {
-    const table = TEMPLATES[lang] ?? en;
-    const values = { ...slots };
-    if (slots.month) values.date = formatDate(slots, lang);
-    if (slots.purposeKey) values.purpose = table[`purpose.${slots.purposeKey}`];
-    if (slots.direction) values.dir = table[`dir.${slots.direction}`];
-    return table[id].replace(/\{(\w+)\}([.।]?)/g, (_, key, stop2) => {
-      const value = String(values[key] ?? "");
-      return /[.।!?]$/.test(value) ? value : value + stop2;
-    });
-  }
-  var renderSegments = (segments, lang) => segments.map((s) => render(s, lang)).join(" ");
+  // src/assistant.js
+  init_language();
+  init_templates();
 
   // src/entries.js
   var MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -4163,6 +4206,7 @@ var VoAICore = (() => {
   var isMedicalAdvice = (text) => MEDICAL_ADVICE.test(text);
 
   // src/contract.js
+  init_language();
   var SCREENS = ["1", "1b", "reading", "2", "3", "4", "5", "5b", "5c", "5d", "6", "path"];
   var blankView = (lang = "en") => ({
     screen: "1",
@@ -4204,7 +4248,11 @@ var VoAICore = (() => {
   init_haptics();
 
   // src/turns.js
+  init_templates();
   init_haptics();
+
+  // src/answers.js
+  init_templates();
 
   // src/label.js
   var MIN_SCORE = 0.6;
@@ -4411,6 +4459,7 @@ var VoAICore = (() => {
   }
 
   // src/answers.js
+  init_language();
   var seg2 = (id, slots = {}) => ({ id, slots });
   var complete = (label, today) => Boolean(label.name && label.expiry) || classify(label.expiry, today) === "expired";
   var expiryMissing = (label, segments) => Boolean(label?.name && !label.expiry) && segments.some((s) => ["unreadable.expiry", "retry.no_expiry"].includes(s.id));
@@ -4631,6 +4680,9 @@ var VoAICore = (() => {
       if (name === "show_camera" || name === "back_to_answer") return ports.panel?.(name);
       const entry2 = { utterance, speaker: speaker ?? current, voice: speaker };
       const meant = route(said);
+      if (state.view.screen === "path" && !state.risk && !name && meant.name !== "language" && !isUrgent(meant) && !hub.pathMode(said)) {
+        return hub.pathAside(utterance, () => hear({ text, sttLang, probability, speaker }));
+      }
       if (name || isUrgent(meant)) {
         if (state.warning === state.turn && meant.aspect !== "emergency") {
           if (!after || !isUrgent(route(after.utterance.text))) {
@@ -4670,6 +4722,8 @@ var VoAICore = (() => {
   }
 
   // src/agent.js
+  init_templates();
+  init_language();
   var MUST_SAY = /* @__PURE__ */ new Set([
     "warn.expired",
     "notice.week",
@@ -4769,6 +4823,7 @@ var VoAICore = (() => {
   }
 
   // src/agent-client.js
+  init_templates();
   var DIALOG_SIZE = 12;
   var WORD_HISTORY = 4;
   var PLAIN = /* @__PURE__ */ new Set(["photo.countdown", "cloud.text", "settings.sample", "torch.unavailable", "look.still"]);
@@ -4841,6 +4896,7 @@ var VoAICore = (() => {
   }
 
   // src/label-session.js
+  init_templates();
   var MAX_CLOUD_READS = 3;
   var CLEAN_MS = 5e3;
   var CLEAN_KNOWN_MS = 17e3;
@@ -4991,6 +5047,9 @@ var VoAICore = (() => {
     }
     return { askRisk, repeatRisk };
   }
+
+  // src/task-flows.js
+  init_templates();
 
   // src/guidance.js
   var LIMITS = { sharpness: 60, haze: 35, motion: 12, dark: 35, edgePx: 15, minArea: 0.02, nearCentre: 0.2 };
@@ -5184,6 +5243,7 @@ var VoAICore = (() => {
   }
 
   // src/shelf-answers.js
+  init_templates();
   function createShelfAnswers(hub) {
     const { state, today } = hub;
     const shelfEntries = () => [...state.shelf.values()];
@@ -5227,7 +5287,11 @@ var VoAICore = (() => {
     return { shelfEntries, shelfQuestion, sayUnseen };
   }
 
+  // src/path-session.js
+  init_templates();
+
   // src/path-phrases.js
+  init_templates();
   var EVERYWHERE = { "pathphrase.look": "look", "pathphrase.walk_on": "walk_on", "pathphrase.walk_off": "walk_off" };
   var ON_PATH = { "pathphrase.again": "look" };
   var built = /* @__PURE__ */ new WeakMap();
@@ -5292,6 +5356,7 @@ var VoAICore = (() => {
       pathFrame: (input = {}) => live ? live.frame(input) : Promise.resolve(),
       pathEnd: (input = {}) => live ? live.end(input) : Promise.resolve(),
       flushHeld: () => live?.flushHeld(),
+      pathAside: (utterance, again) => live?.aside(utterance, again),
       pathHeld: () => Boolean(live?.held())
     };
   }
@@ -5876,6 +5941,7 @@ var VoAICore = (() => {
   }
 
   // src/index.js
+  init_templates();
   init_haptics();
 
   // src/echo.js
@@ -5886,6 +5952,9 @@ var VoAICore = (() => {
     if (!words2.length || !own.size) return false;
     return words2.filter((w) => own.has(w)).length / words2.length >= 0.7;
   }
+
+  // src/index.js
+  init_language();
 
   // src/reading.js
   async function readWith(readers, chosen) {

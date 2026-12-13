@@ -6,9 +6,9 @@ A white cane misses things at head height and gives no warning of what is furthe
 ## What changes
 Everything is added. **Existing flows are never affected**: the medicine screens, their camera, aiming, reading, voice, haptics and Siri phrase behave exactly as today.
 - Draws the core's new path screen, reached and used by voice, with buttons as a fallback.
-- On that screen only: the rear camera wakes when the user asks what is ahead, or stops walking.
-- **Phase 1, Cloud Vision first** (owner, 13 December 2026): the sharpest recent photo goes through the app server to Google Cloud Vision, only with cloud help on. Distance comes from where each object meets the floor and the phone's tilt, up to 10 metres, so a chair in the way is found and placed without any model on the phone.
-- **Phase 2:** on-device models find hazards and measure their distance in a 1-metre-wide walking corridor up to 20 metres ahead, including drops and things at head height. Each frame's hazards go to the core, which decides what is played and said.
+- On that screen only: the rear camera reads live until the screen is left.
+- **Phase 1, live on the phone** (owner, 13 December 2026): a detector on the phone finds objects in each frame and places them from where they meet the floor and the phone's tilt, up to 10 metres. No frame leaves the phone.
+- **Phase 2:** a depth model and tracking find hazards and measure their distance in a 1-metre-wide walking corridor up to 20 metres ahead, including drops and things at head height. Each frame's hazards go to the core, which decides what is played and said.
 - Checks that the phone is held upright, lights the torch in the dark, slows down or stops when the phone is slow, hot or low on battery, and says why through the core.
 - A second Siri phrase, "What's ahead with VoAI", also usable from Back Tap, opens the path screen and looks.
 

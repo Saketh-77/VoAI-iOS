@@ -3,7 +3,7 @@
 ## Context
 Source: `source-2026-12-13.md`, the owner's text of 13 December 2026, written for Android (CameraX, TFLite). It ends mid-sentence at "Budget Device Fallback". What is said and played, the tiers and the path screen's content are decided in VoAI-core, change `obstacle-alerts`; this change measures and draws.
 
-**Cloud Vision first** (owner, 13 December 2026): phase 1 finds objects with Google Cloud Vision through the app server (voice-for-eyes `path-objects`, `POST /api/path`), with no models on the phone. Phase 2 adds the phone models (D2, D3, D8, D9, D13) for real-time alerts, drops and head-height hazards. D1, D4 to D7 (floor-contact parts), D10 to D12, D14 and D15 to D18 apply to phase 1.
+**Live on the phone** (owner, 13 December 2026, D19): phase 1 finds objects with a detector on the phone, one camera, up to 10 metres. It replaces the Cloud Vision photo checks of D15, D17 and D18. Phase 2 adds a depth model (D2, D4, D8), tracking of approaching vehicles (D9) and the speed ladder (D13).
 
 The owner's rules for this change: add-only, and **existing flows are never impacted**; a path screen of its own, separate from the medicine view; the screen is used by voice. Cut the tag `pre-obstacle-alerts-<date>` on main before any code.
 
@@ -64,7 +64,7 @@ Plain English: walking towards a parked car makes it grow by about 10% in 300 ms
 `upright iff portrait && |pitch| <= 35° ; pocket iff proximityState || mean Y < 5 ; torch on iff mean Y < 45, off only when the look ends ; dark iff mean Y < 30 with torch`
 Plain English: the source said "within 35°" and "more than 75° down" and left the angles in between undecided; everything outside 35° counts as held wrong. Turning the torch off as soon as the frame is bright would flicker, because the torch is what made it bright, so it stays on until the look ends. Proximity sensing is switched on only on the path screen, because it darkens the screen when covered.
 
-### D11. Walking wake from the motion sensor (Proposed)
+### D11. Walking wake from the motion sensor (Dropped, see D19)
 `steps: userAcceleration along gravity > 0.12 g peaks, >= 250 ms apart, 50 Hz ; walking iff >= 4 steps in 4 s ; stop iff walking then no step for 1.2 s ; at most 1 wake / 10 s`
 Plain English: Apple's pedometer reports steps late, so the raw motion sensor is used, with no extra permission. It runs only on the path screen.
 
@@ -80,7 +80,7 @@ Plain English: the source says 3 seconds clear in one place and 5 to 15 seconds 
 `AppIntent "What's ahead with VoAI" -> open app -> assistant.hear({ text: "What's ahead?", sttLang: current })`
 Plain English: the new phrase does exactly what saying "What's ahead?" in the app does, so the core decides, and the existing Siri phrase is untouched.
 
-### D15. Phase 1 check: one sharp photo, its tilt, the server (Proposed)
+### D15. Phase 1 check: one sharp photo, its tilt, the server (Dropped, see D19)
 ```
 look or walking stop -> collect frames for 0.4 s -> pick the sharpest (existing sharpness measure, read only)
 -> save gravity with it -> JPEG, 640 px long side, quality 0.7 (~50 KB) -> POST /api/path (3.5 s limit)
@@ -99,20 +99,26 @@ keep iff Z <= 10 m and span overlaps [-0.5, 0.5] (D5)
 ```
 Plain English: a chair's legs touch the floor at the bottom of its box. How far below the horizon that point is, given the phone's tilt and a holding height of 1.3 m, gives the distance. This is good to about 15% from 1 to 6 metres and rough up to 10. A box cut off by the bottom of the photo has no visible foot, and a box ending above the horizon (a signboard) does not stand on the floor, so both are skipped; head-height warnings come with phase 2.
 
-### D17. Cloud Vision boxes into hazards (Proposed)
+### D17. Cloud Vision boxes into hazards (Dropped, see D19)
 `drop names in {Furniture, Vehicle, Land vehicle, Wheel, Tire, Clothing, Footwear, Human face, ...generic} when a specific box overlaps them by IoU >= 0.6 ; plane = body ; free side from D5 ; approaching = false`
 `track: same name and |ΔX| < 0.5 m and Z not grown by > 2 m since the last check -> same track, else new`
 Plain English: Cloud Vision often adds a broad "Furniture" box over a "Chair". Keeping both would double the alerts and make a path look crowded. Photos 1.5 seconds apart cannot be matched by overlap, so a hazard counts as the same when it has the same name and is about where it would be after a few steps.
 
-### D18. Cloud help and the network decide before any photo is sent (Proposed)
+### D18. Cloud help and the network decide before any photo is sent (Dropped, see D19)
 `look: !cloudState().enabled -> pathEnd cloud_off ; !online -> pathEnd offline ; server error e -> pathEnd e (off|key_not_set -> key_not_set)`
 Plain English: photos of the street leave the phone in phase 1, so they are sent only when the user has switched cloud help on, as for room descriptions. Without it, the user is told why nothing happens.
+
+### D19. Live detection on the phone replaces the photo checks (Agreed, 13 December 2026)
+```
+path screen shown -> frame (about 5 a second) -> YOLOv3 Int8 (Core ML, 62 MB, on the phone) -> D16 -> pathFrame({ source: 'device' })
+```
+Plain English: the owner asked for a live reading, not photo uploads. D15, D17 and D18 (Cloud Vision) are dropped, and so is the walking wake (D11): the camera simply reads while the path screen is shown. YOLOv3 is used in place of YOLOv8n because it is public domain (darknet licence), so it can ship with these Apache-2.0 repositories, and Apple publishes it as a Core ML model. On test photos the full model found chairs that the small one missed. A large box cut off by the bottom of the frame now counts as very close, because skipping it would drop the nearest hazards. The server's `POST /api/path` is left in place, unused by this app.
 
 ## High-level architecture flow
 ```
 voice ──> core ──> View 'path' ──> PathScreen (SwiftUI)
                 └─> ports.watchPath(walk_on | look | walk_off) ──> PathWatcher
-phase 1: PathCamera ──> PathCloud ──POST /api/path──> server ──> Cloud Vision ──> PathGeometry (D16, D17) ──> pathFrame
+phase 1: Camera ──> PathDetector ──> PathGeometry (D16) ──> pathFrame
 phase 2:
 PathWatcher: Walking (motion) ─┐
              Pose (gravity, proximity) ─> PathCamera ──> PathModels (detector ‖ depth, ANE)
@@ -126,7 +132,7 @@ New files only, in `Sources/VoAIPhone/Path/`:
 - `PathCamera`: the session from D1, torch rule from D10, mean-Y on the Y plane.
 - `PathModels`: loads and checks both models, runs them concurrently, returns boxes and a depth map.
 - `PathGeometry`: pure Swift, no Apple frameworks beyond simd; calibration, corridor, distance, plane, drops, overhangs, free side, tracks. Unit-tested with synthetic depth maps and boxes.
-- `PathCloud`: phase 1, D15 to D18; uses the app's existing server client for the address and token.
+- `PathDetector`: phase 1, D19; loads the pinned model and returns objects with boxes.
 - `Walking`, `Pose`: motion sensing for D10 and D11.
 - `PathScreen`: draws `view.path`; large text, VoiceOver labels; sets `isIdleTimerDisabled` while shown.
 - `WhatsAheadIntent`: the App Intent from D14.
@@ -152,7 +158,7 @@ None. Requests are understood by the core.
 - **O3.** The core's O1 to O4 apply here too.
 
 ## Risks
-- **Phase 1 is slow and short-sighted.** About 1 to 1.5 s per check and nothing past 10 m; no drops, head-height hazards or approaching vehicles. It suits "stand still and ask".
+- **Phase 1 is short-sighted.** One camera, nothing past 10 m; no drops, head-height hazards or approaching vehicles. Reading live uses battery and warms the phone.
 - **Far tiers are rough.** At 20 m the ground is about 4° below the horizon; a 1° tilt error moves it to 16 or 28 m. The core rounds far distances (its D7). A chair at 20 m is about 10 pixels tall, so far warnings are mostly people and vehicles.
 - **Drops and curbs.** Monocular depth finds stairs and open drains a few metres ahead; a 15 cm curb or a pothole is not promised. The cane stays the main tool, and the app says so.
 - **Heading.** The corridor follows where the phone points, not where the user walks.

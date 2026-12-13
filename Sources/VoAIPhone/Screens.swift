@@ -96,7 +96,9 @@ public struct VoAIScreen: View {
 
     @ViewBuilder private var screen: some View {
         switch name {
-        case "1": microphone
+        case "1":
+            microphone
+            big(model.pathWords("walk_on"), filled: false) { model.pathPress("walk_on") }
         case "1b":
             card("\(text("finishTitle"))\n\(text("finishBody"))")
             microphone
@@ -141,6 +143,10 @@ public struct VoAIScreen: View {
     /// The path screen (obstacle-alerts): the last warning large, the nearest hazard, and the two requests as buttons.
     @ViewBuilder private var path: some View {
         let path = view?.path
+        // Names the screen until the first warning, so it is not taken for the home screen.
+        if path?.said == nil {
+            Label(model.sentence("path.walk_on"), systemImage: "figure.walk").font(.title2.bold()).frame(maxWidth: .infinity, alignment: .leading)
+        }
         if let said = path?.said {
             Text(said).font(.largeTitle.bold()).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.updatesFrequently)
@@ -153,10 +159,10 @@ public struct VoAIScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(path?.said ?? nearest.name)
         }
-        if path?.state == "hold" { card(model.sentence("path.hold")) }
+        if path?.state == "hold", model.pathHeldWrong { card(model.sentence("path.hold")) }
         if path?.state == "paused" { card(model.sentence("path.hot")) }
-        big(model.pathWords("look")) { model.command(model.pathWords("look")) }
-        big(model.pathWords("walk_off"), filled: false) { model.command(model.pathWords("walk_off")) }
+        big(model.pathWords("look")) { model.pathPress("look") }
+        big(model.pathWords("walk_off"), filled: false) { model.pathPress("walk_off") }
     }
 
     /// While counting, the title names what is asked for.

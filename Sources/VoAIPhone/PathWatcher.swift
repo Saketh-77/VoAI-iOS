@@ -1,9 +1,8 @@
-// The path camera (obstacle-alerts, phase 1): on the path screen only, it looks when asked or when the user stops
-// after walking, sends the sharpest photo to the server's Cloud Vision check, places what it finds and passes the
-// hazards to the core. It decides nothing about what to say: that is VoAI-core.
+// The path camera (obstacle-alerts): while the path screen is shown it reads the camera live, finds what stands in
+// the walking path with the on-phone detector, and passes each frame's hazards to the core. No frame leaves the
+// phone. It decides nothing about what to say: that is VoAI-core.
 import CoreGraphics
 import Foundation
-import Network
 import VoAIKit
 #if canImport(CoreMotion) && os(iOS)
 import CoreMotion
@@ -13,30 +12,22 @@ import CoreMotion
 final class PathWatcher {
     struct Needs {
         let camera: Camera
-        let server: ServerClient
         let engine: () -> CoreEngine?
         let cameraReady: () -> Bool
-        let cloudOn: () -> Bool // the user's cloud help setting
         let keepTorch: () -> Bool // the torch was asked for at start, so it is left on
+        let heldWrong: (Bool) -> Void // for the screen's "hold the phone upright" card
         let log: ([String: Any]) -> Void
     }
 
-    private static let photoGap: Duration = .milliseconds(1500) // Cloud rhythm
-    private static let replyWait = 2.5 // seconds: a later reply is out of date
-    private static let wakeGap = 10.0 // seconds between two looks woken by stopping
+    private static let frameGap: Duration = .milliseconds(150) // about 5 looks a second
+    private static let lightCheck = 1.0 // seconds between brightness checks
     private static let dim = 45.0, dark = 30.0, covered = 8.0 // mean brightness, 0 to 255
 
     private let needs: Needs
-    private var on = false
-    private var window: Task<Void, Never>?
-    private var windowNumber = 0
-    private var why = "look"
+    private var task: Task<Void, Never>?
+    private var asked: (window: PathWindow, began: Double)? // a "what's ahead?" still waiting for its answer
     private var torchLit = false
-    private var lastWake = -Double.infinity
     private var gravity: (x: Double, y: Double, z: Double)?
-    private var steps = StepWatch()
-    private var online = true
-    private var monitor: NWPathMonitor?
     private var tracks = PathTracks()
     #if canImport(CoreMotion) && os(iOS)
     private let motion = CMMotionManager()
@@ -51,78 +42,45 @@ final class PathWatcher {
             return true
         }
         guard needs.cameraReady() else { return false }
-        if !on {
-            on = true
+        if mode == "look" { asked = (PathWindow(at: 0), Self.now()) }
+        if task == nil {
             startSensing()
+            tracks = PathTracks()
+            task = Task { [weak self] in await self?.run() }
         }
-        if mode == "look" { look("look") }
         return true
     }
 
-    /// Everything off at once: leaving the path screen, the background, a call.
+    /// Everything off at once: leaving the path screen or the background.
     func stop() {
-        guard on || window != nil else { return }
-        on = false
-        window?.cancel()
-        window = nil
+        guard task != nil else { return }
+        task?.cancel()
+        task = nil
+        asked = nil
         stopSensing()
         lightOff()
+        needs.heldWrong(false)
     }
 
-    // MARK: - when to look
-
-    private func look(_ reason: String) {
-        window?.cancel()
-        why = reason
-        tracks = PathTracks()
-        windowNumber += 1
-        let number = windowNumber
-        window = Task { [weak self] in
-            await self?.run()
-            if self?.windowNumber == number { self?.window = nil } // not a newer look's
-        }
-    }
-
-    private func moved(at time: Double, acceleration: Double) {
-        guard on, steps.sample(at: time, acceleration: acceleration), window == nil, time - lastWake >= Self.wakeGap else { return }
-        lastWake = time
-        look("walk")
-    }
+    private static func now() -> Double { ProcessInfo.processInfo.systemUptime }
 
     private func startSensing() {
-        let monitor = NWPathMonitor()
-        monitor.pathUpdateHandler = { [weak self] path in
-            let up = path.status == .satisfied
-            Task { @MainActor in self?.online = up }
-        }
-        monitor.start(queue: DispatchQueue(label: "voai.path.network"))
-        self.monitor = monitor
         #if canImport(CoreMotion) && os(iOS)
         guard motion.isDeviceMotionAvailable else { return }
-        motion.deviceMotionUpdateInterval = 1.0 / 50
+        motion.deviceMotionUpdateInterval = 1.0 / 20
         motion.startDeviceMotionUpdates(to: OperationQueue()) { [weak self] sample, _ in
-            guard let sample else { return }
-            let g = sample.gravity, a = sample.userAcceleration
-            let time = sample.timestamp, push = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
-            Task { @MainActor in
-                self?.gravity = (g.x, g.y, g.z)
-                self?.moved(at: time, acceleration: push)
-            }
+            guard let g = sample?.gravity else { return }
+            Task { @MainActor in self?.gravity = (g.x, g.y, g.z) }
         }
         #endif
     }
 
     private func stopSensing() {
-        monitor?.cancel()
-        monitor = nil
         #if canImport(CoreMotion) && os(iOS)
         motion.stopDeviceMotionUpdates()
         #endif
         gravity = nil
-        steps = StepWatch()
     }
-
-    // MARK: - one look
 
     private var pose: PathPose {
         // Without motion data (a simulator) the phone is taken as held level.
@@ -131,91 +89,78 @@ final class PathWatcher {
     }
 
     private func run() async {
-        let clock = ContinuousClock(), start = clock.now
-        func seconds() -> Double { Double((clock.now - start) / .milliseconds(1)) / 1000 }
-        var window = PathWindow(at: 0)
-        var problem: String? // why nothing was looked at yet: 'pose' or 'pocket'
-        var late = false, inTime = false
-        var lastPhoto: ContinuousClock.Instant?
-
+        guard await PathDetector.shared.ready() else {
+            if !Task.isCancelled { end("no_model", why: "look") }
+            return
+        }
+        // Loading the model takes seconds the first time: a look that is waiting starts counting from now.
+        if asked != nil { asked = (PathWindow(at: 0), Self.now()) }
+        var hot = false
+        var lit = -Double.infinity, brightness = 128.0
+        var logged = Self.now(), spent = 0.0, frames = 0
         while !Task.isCancelled {
-            if window.over(at: seconds()) {
-                let reason = window.looked ? "done" : late && !inTime ? "slow_network" : problem ?? "pose"
-                return end(reason)
+            try? await Task.sleep(for: Self.frameGap)
+            guard !Task.isCancelled else { return }
+            let time = Self.now()
+            if [.serious, .critical].contains(ProcessInfo.processInfo.thermalState) {
+                if !hot { end("hot", why: "walk") } // said once, until it has cooled
+                hot = true
+                try? await Task.sleep(for: .seconds(10))
+                continue
             }
+            hot = false
             guard pose.upright else {
-                problem = "pose"
+                needs.heldWrong(true)
                 send([], limits: .init(pose: true))
-                try? await Task.sleep(for: .milliseconds(400))
+                closeAsked(found: 0, at: time, reason: "pose")
+                try? await Task.sleep(for: .milliseconds(250))
                 continue
             }
-            if let lastPhoto, clock.now - lastPhoto < Self.photoGap {
-                try? await Task.sleep(for: Self.photoGap - (clock.now - lastPhoto))
-                continue
-            }
-            let frames = await needs.camera.frames(3)
-            guard !Task.isCancelled else { return }
-            guard let photo = await Task.detached(operation: { frames.max { sharpness($0) < sharpness($1) } }).value else {
-                try? await Task.sleep(for: .milliseconds(300))
-                continue
-            }
-            let brightness = await Task.detached { level(photo) }.value
-            if brightness < Self.covered {
-                problem = "pocket"
-                send([], limits: .init(pocket: true))
-                try? await Task.sleep(for: .milliseconds(400))
-                continue
-            }
-            if brightness < Self.dim, !torchLit {
-                torchLit = true // and kept on until the look ends: no flicker (Torch in the dark)
-                needs.camera.setTorch(true)
-                try? await Task.sleep(for: .milliseconds(400))
-                continue
-            }
-            guard needs.cloudOn() else { return end("cloud_off") }
-            guard online else { return end("offline") }
-            let held = pose // the tilt the photo was taken with
-            let aspect = Double(photo.width) / Double(max(1, photo.height))
-            let fov = await needs.camera.verticalFieldOfView()
-            guard let picture = await Task.detached(operation: { jpeg(photo, maxWidth: 640, quality: 0.75) }).value else { continue }
-            lastPhoto = clock.now
-            let sent = clock.now
-            let objects: [PathObject]
-            do {
-                objects = try await needs.server.path(jpeg: picture)
-            } catch let error as ServerError {
-                guard !Task.isCancelled else { return }
-                switch error {
-                case .reported(let code):
-                    let reason = ["off": "key_not_set", "key_not_set": "key_not_set", "rate_limited": "rate_limited"][code] ?? "down"
-                    return end(reason)
-                case .notSetUp, .refused: return end("key_not_set")
-                case .unavailable:
-                    guard online else { return end("offline") }
-                    late = true // no answer within 2.5 seconds
-                    continue
+            needs.heldWrong(false)
+            if time - lit >= Self.lightCheck, let frame = await needs.camera.frames(1).first {
+                lit = time
+                brightness = await Task.detached { level(frame) }.value
+                if brightness < Self.dim, !torchLit, brightness >= Self.covered {
+                    torchLit = true // kept on while the path is watched: no flicker
+                    needs.camera.setTorch(true)
                 }
-            } catch {
-                continue
             }
             guard !Task.isCancelled else { return }
-            let took = Double((clock.now - sent) / .milliseconds(1)) / 1000
-            needs.log(["stage": "path", "durationMs": Int(took * 1000), "detail": ["objects": objects.count]])
-            if took > Self.replyWait {
-                late = true
+            if brightness < Self.covered {
+                send([], limits: .init(pocket: true))
+                closeAsked(found: 0, at: time, reason: "pocket")
+                lit = -.infinity
+                try? await Task.sleep(for: .milliseconds(400))
                 continue
             }
-            inTime = true
-            let found = tracks.number(PathGeometry.hazards(objects, pose: held, verticalFOV: fov, aspect: aspect))
-            window.photo(at: seconds(), hazards: found.count)
+            let held = pose // the tilt the frame was taken with
+            let fov = await needs.camera.verticalFieldOfView()
+            guard let pixels = await needs.camera.pixels() else { continue }
+            let objects = await PathDetector.shared.objects(in: pixels)
+            guard !Task.isCancelled else { return }
+            let done = Self.now()
+            let found = tracks.number(PathGeometry.hazards(objects, pose: held, verticalFOV: fov, aspect: pixels.aspect), at: done)
             send(found, limits: brightness < Self.dark && torchLit ? .init(dark: true) : nil)
+            closeAsked(found: found.count, at: done, reason: "done")
+            // For the server's log: how fast the phone looks. No picture, only numbers.
+            spent += done - time
+            frames += 1
+            if done - logged >= 10 {
+                needs.log(["stage": "path", "durationMs": Int(spent / Double(frames) * 1000), "detail": ["frames": frames]])
+                (logged, spent, frames) = (done, 0, 0)
+            }
         }
     }
 
-    private func end(_ reason: String) {
-        lightOff()
-        struct End: Encodable { let why, reason: String }
-        if let data = try? JSONEncoder().encode(End(why: why, reason: reason)) { needs.engine()?.pathEnd(data) }
+    /// A "what's ahead?" is answered by the sentences for what is seen; when nothing was, the core says so.
+    private func closeAsked(found: Int, at time: Double, reason: String) {
+        guard var look = asked else { return }
+        let age = time - look.began
+        if reason == "done" { look.window.photo(at: age, hazards: found) }
+        asked = look
+        guard look.window.over(at: age) else { return }
+        asked = nil
+        if reason == "done" { end("done", why: "look") } // held wrong or in a pocket has been said already
     }
 
     private struct Limits: Encodable {
@@ -224,16 +169,22 @@ final class PathWatcher {
         var dark: Bool?
     }
 
+    private func end(_ reason: String, why: String) {
+        struct End: Encodable { let why, reason: String }
+        if let data = try? JSONEncoder().encode(End(why: why, reason: reason)) { needs.engine()?.pathEnd(data) }
+    }
+
     private func send(_ hazards: [PathHazard], limits: Limits?) {
         struct Frame: Encodable {
             let t: Int
             let why: String
             let hazards: [PathHazard]
-            let source = "cloud"
+            let source = "device" // counted by the core after two of three frames
             let limits: Limits?
         }
         // The core's clock (HostPorts.now), so its timing rules line up.
         let now = Int(DispatchTime.now().uptimeNanoseconds / 1_000_000)
+        let why = asked == nil ? "walk" : "look"
         if let data = try? JSONEncoder().encode(Frame(t: now, why: why, hazards: hazards, limits: limits)) { needs.engine()?.pathFrame(data) }
     }
 
