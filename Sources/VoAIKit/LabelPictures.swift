@@ -77,6 +77,9 @@ public struct Photos: Pictures {
     }
 }
 
+/// How bright a picture is, 0 to 255.
+public func level(_ image: CGImage) -> Double { Gray(image).mean }
+
 public func jpeg(_ image: CGImage, maxWidth: Int = .max, quality: Double = 0.85) -> Data? {
     var image = image
     if image.width > maxWidth, let small = scaled(image, width: maxWidth) { image = small }

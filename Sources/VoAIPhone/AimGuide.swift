@@ -8,7 +8,7 @@ import CoreMotion
 
 @MainActor
 final class AimGuide {
-    private static let longest = Duration.seconds(10), steady = Duration.seconds(1)
+    private static let longest = Duration.seconds(6), steady = Duration.milliseconds(500), hint = Duration.milliseconds(2500)
     #if os(iOS)
     private let motion = CMMotionManager()
     #endif
@@ -20,8 +20,9 @@ final class AimGuide {
     /// Ends the aiming that is running.
     func cancel() { turn += 1 }
 
-    /// Returns when the strip has been centred for a second, after 10 seconds, or when cancelled.
-    func run(camera: Camera, every: @escaping (String) -> Double?, cue: @escaping (String) -> Void, alive: () -> Bool) async {
+    /// Returns when the strip has been centred for half a second, after 6 seconds, or when cancelled. `lost` runs
+    /// once if no text has been found after 2.5 seconds, so the person is told what to do.
+    func run(camera: Camera, every: @escaping (String) -> Double?, cue: @escaping (String) -> Void, lost: () -> Void, alive: () -> Bool) async {
         turn += 1
         let mine = turn
         startMotion()
@@ -42,12 +43,18 @@ final class AimGuide {
         defer { ticker.cancel() }
         let clock = ContinuousClock(), started = clock.now
         var centredSince: ContinuousClock.Instant?
+        var found = false, hinted = false
         while mine == turn, alive() {
             guard clock.now - started < Self.longest else { return cue("stuck") }
             guard let frame = await camera.frames(1).first else { return }
             let box = await Task.detached { textBox(frame) }.value
             guard mine == turn, alive() else { return }
             current.name = aimCue(tilt: tilt, box: box)
+            found = found || box != nil
+            if !found, !hinted, clock.now - started >= Self.hint {
+                hinted = true
+                lost()
+            }
             if current.name == "centred" {
                 if let since = centredSince, clock.now - since >= Self.steady { return }
                 centredSince = centredSince ?? clock.now

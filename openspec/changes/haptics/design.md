@@ -30,8 +30,8 @@ A strip on a table is photographed with the phone flat; a strip in the hand with
 It gives centre and size. Glare and the wrong side are not detected.
 
 ### D7. Aiming comes before the photo, and is bounded (Agreed)
-`wait for speech to end; repeat cue until centred for 1 s or 10 s pass; photo; captured; working while reading`
-"Reading the label…" is said after the photo, so it does not silence the aim cues. Only the first photo on a camera screen is aimed, and nothing on a phone that cannot vibrate.
+`wait for speech to end; repeat cue until centred for 0.5 s or 6 s pass; photo; captured; working while reading`
+"Reading the label…" is said after the photo, so it does not silence the aim cues. Only the first photo on a camera screen is aimed, and nothing on a phone that cannot vibrate. Shortened from 1 s and 10 s on 2026-12-13: first reads spent the full 10 s aiming. After 2.5 s with no text the core's hint is spoken once.
 
 ## High-level architecture flow
 ```

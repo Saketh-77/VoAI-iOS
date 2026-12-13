@@ -40,7 +40,7 @@ Every control SHALL have a spoken label for VoiceOver and a target of at least 5
 - **THEN** it says the core's "Reading the label…" in the reply language, without cutting off a sentence
 
 ### Requirement: Settings are kept
-The app SHALL offer speech speed, cloud help, always listening and the torch at start, keep them between runs and leave cloud help off until the user turns it on.
+The app SHALL offer speech speed, cloud help and the torch at start, keep them between runs and leave cloud help off until the user turns it on.
 
 #### Scenario: Kept
 - **WHEN** the app is closed and opened again

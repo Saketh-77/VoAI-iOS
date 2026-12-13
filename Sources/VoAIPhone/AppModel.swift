@@ -41,6 +41,8 @@ public final class AppModel {
     private let aim = AimGuide()
     private var working: Task<Void, Never>? // the cue while a label is read
     private var announcing = false // the voice is saying one of the app's own notes
+    private var greeted = false
+    private var askedAt: Date? // when the person's words arrived, until the app answers aloud
     private var readingSaid = false
     private var statusKnown = false
     private var engine: CoreEngine?
@@ -81,6 +83,14 @@ public final class AppModel {
         strings = engine?.strings("en") ?? [:]
     }
 
+    @ObservationIgnored private lazy var light = Light(
+        brightness: { [unowned self] in
+            guard let frame = await camera.frames(1).first else { return nil }
+            return await Task.detached { level(frame) }.value
+        },
+        torch: { [unowned self] in camera.setTorch($0) },
+        keep: { [unowned self] in settings.torchAtStart })
+
     /// Runs while the app is on screen.
     public func run() async {
         // Set here and not in init: SwiftUI may build a model it never shows.
@@ -102,7 +112,12 @@ public final class AppModel {
         cameraOn = await camera.start()
         if cameraOn { notices.remove("cameraDenied") } else { warn("cameraDenied") }
         if cameraOn, settings.torchAtStart { camera.setTorch(true) }
-        if settings.alwaysListening { await listen() }
+        listener.lost = { [weak self] in
+            self?.resting = true
+            self?.stopListening()
+        }
+        listener.resume() // after a call, the system may have stopped it
+        if !resting { await listen() }
         await readIfAsked()
     }
 
@@ -125,10 +140,12 @@ public final class AppModel {
         link.setLanguage("auto")
         speaker.stop()
         stopHaptics()
+        light.forget()
         camera.stop()
         cameraOn = false
         partial = ""
         resting = false
+        greeted = false
         notices.formIntersection(["voiceUnavailable"])
         startSession()
         engine?.apply(status)
@@ -141,7 +158,7 @@ public final class AppModel {
         updateCloudState()
         if status.voice {
             notices.remove("voiceUnavailable")
-            if active, settings.alwaysListening, !listening, !resting { Task { await self.listen() } }
+            if active, !listening, !resting { Task { await self.listen() } }
         } else {
             notices.insert("voiceUnavailable")
         }
@@ -179,11 +196,9 @@ public final class AppModel {
             next.cloudHelp = false
             engine?.allowCloud()
         }
-        let listeningChanged = next.alwaysListening != settings.alwaysListening
         settings = next
         settings.save()
         updateCloudState()
-        if listeningChanged { if settings.alwaysListening { wake() } else { stopListening() } }
     }
 
     public func hearSample() { engine?.say("settings.sample") }
@@ -207,7 +222,15 @@ public final class AppModel {
         await haptics.quiet()
         let (pieces, microphone) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(10))
         // The app may have been closed during the cue.
-        guard active, listener.start(audio: { microphone.yield($0) }) else { return }
+        guard active else { return }
+        // A microphone that is not ready yet, as can happen just after opening, is tried again.
+        var opened = listener.start(audio: { microphone.yield($0) })
+        for _ in 1...3 where !opened {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard active else { return }
+            opened = listener.start(audio: { microphone.yield($0) })
+        }
+        guard opened else { return record(["stage": "speech", "outcome": "error", "code": "mic_failed"]) }
         // For a report of quiet replies: where the sound goes and how loud the phone is set.
         record(["stage": "speech", "detail": Listener.output()])
         let link = link
@@ -216,6 +239,9 @@ public final class AppModel {
         listening = true
         resting = false
         lastHeard = Date()
+        // Said once a session, so a person who cannot see the screen knows it is ready. A shortcut's read speaks for itself.
+        if !greeted, !ReadRequest.pending { engine?.say("app.ready") }
+        greeted = true
     }
 
     private func stopListening() {
@@ -258,26 +284,19 @@ public final class AppModel {
             guard !engine.isEcho(text, of: speaker.audible), !(speaker.speaking && text.trimmingCharacters(in: .whitespaces).isEmpty) else { return }
             partial = ""
             lastHeard = Date()
-            if !settings.alwaysListening { stopListening() }
+            askedAt = Date()
             engine.hear(Utterance(text, sttLang: language, probability: probability))
         case .begin, .error:
             break
         }
     }
 
-    /// The screen is held awake while the app is in use. After a quiet spell listening stops, so an app left open
-    /// calls no service, and the phone may lock as usual.
+    /// The screen is held awake while the app is in use. Left unused, the phone may lock as usual.
     private func holdScreenWhileUsed() async {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(5))
             if speaker.speaking { lastHeard = Date() }
-            let used = Date().timeIntervalSince(lastHeard) < Self.quietSeconds
-            keepAwake(used)
-            guard !used, listening else { continue }
-            resting = true
-            stopListening()
-            // Said once: someone who cannot see the screen has to know to tap.
-            if let text = strings["muted"] { _ = await say(text, view?.lang ?? "en", started: {}) }
+            keepAwake(Date().timeIntervalSince(lastHeard) < Self.quietSeconds)
         }
     }
 
@@ -332,7 +351,7 @@ public final class AppModel {
     private func guideAim() async {
         guard Haptics.supported, cameraOn, let engine else { return }
         while active, speaker.speaking { try? await Task.sleep(for: .milliseconds(100)) }
-        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, alive: { self.active })
+        await aim.run(camera: camera, every: { engine.every($0) }, cue: { self.cue($0) }, lost: { engine.say("aim.hint") }, alive: { self.active })
     }
 
     /// Repeats until the reading is done.
@@ -348,9 +367,19 @@ public final class AppModel {
     }
 
     private func say(_ text: String, _ language: String, started: @escaping @Sendable () -> Void) async -> SpeechResult {
-        let result = await speaker.say(text, language: language, rate: settings.speechRate, server: status.voice ? server : nil, started: started)
+        let result = await speaker.say(text, language: language, rate: settings.speechRate, server: status.voice ? server : nil) { [weak self] in
+            MainActor.assumeIsolated { self?.answered() } // the speaker calls this on the main thread
+            started()
+        }
         if result == .unspoken { notices.insert("noVoice") } else { notices.remove("noVoice") }
         return result
+    }
+
+    /// For the log: how long the person waited to hear something.
+    private func answered() {
+        guard let asked = askedAt else { return }
+        askedAt = nil
+        record(["stage": "answer", "durationMs": Int(Date().timeIntervalSince(asked) * 1000)])
     }
 
     private func photos() async throws -> Photos {
@@ -362,13 +391,18 @@ public final class AppModel {
     }
 
     private func capture(_ options: Data) async throws -> Data {
+        try await light.during { try await read(options) }
+    }
+
+    private func read(_ options: Data) async throws -> Data {
         struct Options: Decodable { let cloud: Bool? }
         speaker.tone()
         lastHeard = Date()
         defer { notices.remove("reading") }
         let wanted = try? JSONDecoder().decode(Options.self, from: options)
+        let clock = ContinuousClock(), aiming = clock.now
         if aimsBefore(screen: view?.screen, followUp: wanted?.cloud != nil) { await guideAim() }
-        let clock = ContinuousClock(), started = clock.now
+        let started = clock.now
         let photos = try await photos()
         let taken = clock.now
         cue("captured")
@@ -384,7 +418,6 @@ public final class AppModel {
             working?.cancel()
             haptics.stop()
         }
-        if photos.quality.brightness < 35 { camera.setTorch(true) } // the core's own "dark" limit
         let useServer = wanted?.cloud ?? true
         guard let engine, let data = await engine.readLabel(photos, useServer: useServer && status.textReader == "google"),
               var seen = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw HostPorts.Unavailable() }
@@ -392,19 +425,21 @@ public final class AppModel {
         seen["frontCamera"] = false
         // Where a read spends its time, for the server's log.
         func ms(_ span: Duration) -> Int { Int(span / .milliseconds(1)) }
-        record(["stage": "capture", "durationMs": ms(clock.now - started), "detail": ["picturesMs": ms(taken - started), "readMs": ms(clock.now - taken)]])
+        record(["stage": "capture", "durationMs": ms(clock.now - started), "detail": ["aimMs": ms(started - aiming), "picturesMs": ms(taken - started), "readMs": ms(clock.now - taken)]])
         return try JSONSerialization.data(withJSONObject: seen)
     }
 
     private func count() async throws -> Data {
-        let photos = try await photos()
-        guard let data = await engine?.countPills(photos) else { throw HostPorts.Unavailable() }
-        return data
+        try await light.during {
+            let photos = try await photos()
+            guard let data = await engine?.countPills(photos) else { throw HostPorts.Unavailable() }
+            return data
+        }
     }
 
     private func cloud(_ request: Data) async throws -> Data {
         guard var body = try JSONSerialization.jsonObject(with: request) as? [String: Any] else { throw HostPorts.Unavailable() }
-        if body["image"] as? Bool == true, let frame = await camera.frames(1).first {
+        if body["image"] as? Bool == true, let frame = await light.during({ await camera.frames(1).first }) {
             body["imageJpeg"] = jpeg(frame, maxWidth: 768, quality: 0.8)?.base64EncodedString()
         }
         body["image"] = nil

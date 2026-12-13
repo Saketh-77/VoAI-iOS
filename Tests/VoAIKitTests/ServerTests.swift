@@ -83,6 +83,18 @@ private func client() -> ServerClient { ServerClient(config: config, session: St
         #expect(Stub.asked.all.count - before == 2)
     }
 
+    @Test func aServerMissedAtStartIsAskedAgain() async {
+        let before = Stub.asked.all.count
+        Stub.reply = { _ in Stub.asked.all.count - before < 3 ? (500, "") : (200, statusReply) }
+        let (online, network) = AsyncStream.makeStream(of: Bool.self)
+        network.yield(true)
+        network.finish()
+        let applied = Record<ServerStatus>()
+        await watchServer(client(), online: online, waits: [.milliseconds(1), .milliseconds(1), .milliseconds(1)]) { applied.add($0) }
+        #expect(applied.all.map(\.voice) == [false, true])
+        #expect(Stub.asked.all.count - before == 3)
+    }
+
     @Test func whatTheServerCannotDoIsTurnedOff() async throws {
         var ports = phone(said: Record())
         ports.agent = { _ in nil }
