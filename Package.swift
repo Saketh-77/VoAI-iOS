@@ -9,7 +9,7 @@ let package = Package(
     targets: [
         .target(name: "VoAIKit", resources: [.copy("Vendor"), .copy("Bridge.js")], plugins: ["VerifyCore"]),
         // Camera, microphone, speaker, vibration and screens. Older concurrency rules: Apple's audio and camera types predate them.
-        .target(name: "VoAIPhone", dependencies: ["VoAIKit"], swiftSettings: [.swiftLanguageMode(.v5)]),
+        .target(name: "VoAIPhone", dependencies: ["VoAIKit"], resources: [.copy("Models")], swiftSettings: [.swiftLanguageMode(.v5)]),
         .plugin(name: "VerifyCore", capability: .buildTool()),
         .testTarget(name: "VoAIKitTests", dependencies: ["VoAIKit"], resources: [.copy("Fixtures")]),
     ]

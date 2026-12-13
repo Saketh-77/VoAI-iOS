@@ -80,8 +80,6 @@ public struct Photos: Pictures {
 /// How bright a picture is, 0 to 255.
 public func level(_ image: CGImage) -> Double { Gray(image).mean }
 
-/// How sharp a picture is, by the same measure the label reading uses; larger is sharper.
-public func sharpness(_ image: CGImage) -> Double { Gray(image).sharpness }
 
 public func jpeg(_ image: CGImage, maxWidth: Int = .max, quality: Double = 0.85) -> Data? {
     var image = image

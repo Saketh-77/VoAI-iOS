@@ -22,6 +22,8 @@ public final class AppModel {
     private static let quietSeconds = 120.0 // after this long unused, listening stops and the phone may lock (voice D2)
 
     public private(set) var view: CoreView?
+    /// The phone is not held upright on the path screen right now.
+    public private(set) var pathHeldWrong = false
     public private(set) var strings: [String: String] = [:]
     /// Keys of the core's screen text to show above the screen.
     public private(set) var notices: Set<String> = []
@@ -95,10 +97,10 @@ public final class AppModel {
 
     /// The path camera, on the path screen only (obstacle-alerts).
     @ObservationIgnored private lazy var pathWatcher = PathWatcher(.init(
-        camera: camera, server: server, engine: { [unowned self] in engine },
+        camera: camera, engine: { [unowned self] in engine },
         cameraReady: { [unowned self] in active && cameraOn },
-        cloudOn: { [unowned self] in settings.cloudHelp },
         keepTorch: { [unowned self] in settings.torchAtStart },
+        heldWrong: { [unowned self] in if pathHeldWrong != $0 { pathHeldWrong = $0 } },
         log: { [unowned self] in record($0) }))
 
     /// The path screen's button words, in the reply language: the first of the core's own path sentences, so a
@@ -106,6 +108,13 @@ public final class AppModel {
     public func pathWords(_ kind: String) -> String {
         let phrase = engine?.sentence("pathphrase.\(kind)", view?.lang ?? "en").split(separator: "|").first.map(String.init) ?? ""
         return phrase.prefix(1).uppercased() + phrase.dropFirst()
+    }
+
+    /// A path button: the same as saying its words, in the reply language (so Marathi is not taken for Hindi).
+    public func pathPress(_ kind: String) {
+        lastHeard = Date()
+        if resting { wake() }
+        engine?.hear(Utterance(pathWords(kind), sttLang: "\(view?.lang ?? "en")-IN"))
     }
 
     /// One of the core's sentences, for the path screen.

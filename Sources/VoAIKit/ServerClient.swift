@@ -61,13 +61,6 @@ public struct ServerClient: Sendable {
         try await send("/api/vision/fallback", body: JSONEncoder().encode(["imageJpeg": jpeg.base64EncodedString()]), wait: .seconds(15))
     }
 
-    /// The objects in one photo of the path (`POST /api/path`). Held to 2.5 seconds: a later answer is out of date.
-    public func path(jpeg: Data, wait: Duration = .milliseconds(2500)) async throws -> [PathObject] {
-        struct Reply: Decodable { let objects: [PathObject] }
-        let reply: Reply = try decode(await send("/api/path", body: JSONEncoder().encode(["imageJpeg": jpeg.base64EncodedString()]), wait: wait))
-        return reply.objects
-    }
-
     /// `request` is the core's cloud request, with `imageJpeg` added for a scene.
     public func cloud(_ request: Data) async throws -> Data {
         try await send("/api/cloud", body: request, wait: .seconds(30))

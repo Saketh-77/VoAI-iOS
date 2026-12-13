@@ -35,7 +35,7 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
     }
 
     @Test func offToTheSide() {
-        #expect(placed([box("Motorcycle", metres: 8, left: -2.3, right: -1.8)]).isEmpty)
+        #expect(placed([box("motorbike", metres: 8, left: -2.3, right: -1.8)]).isEmpty)
     }
 
     @Test func partlyInTheCorridor() {
@@ -50,20 +50,18 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
         #expect(wall.count == 1 && wall[0].free == nil)
     }
 
-    @Test func genericBox() {
-        let chair = box("Chair", metres: 4, left: -0.3, right: 0.3)
-        var furniture = chair
-        furniture.name = "Furniture"
-        furniture.box.x -= 0.02
-        furniture.box.w += 0.04
-        let found = placed([chair, furniture])
-        #expect(found.map(\.label) == ["chair"])
+    @Test func aboveTheHorizonIsNotOnTheFloor() {
+        let sign = PathObject(name: "stop sign", score: 0.9, box: .init(x: 0.4, y: 0.2, w: 0.2, h: 0.25))
+        #expect(placed([sign]).isEmpty)
     }
 
-    @Test func notOnTheFloor() {
-        let aboveHorizon = PathObject(name: "Sign", score: 0.9, box: .init(x: 0.4, y: 0.2, w: 0.2, h: 0.25))
-        let cutOff = PathObject(name: "Chair", score: 0.9, box: .init(x: 0.4, y: 0.7, w: 0.2, h: 0.29))
-        #expect(placed([aboveHorizon, cutOff]).isEmpty)
+    @Test func tooCloseToSeeItsFeet() {
+        let person = PathObject(name: "person", score: 0.9, box: .init(x: 0.3, y: 0.2, w: 0.4, h: 0.8))
+        let found = placed([person])
+        #expect(found.count == 1)
+        #expect(found[0].metres < 2.3) // the nearest floor the camera sees: it is at least that close
+        let crumb = PathObject(name: "backpack", score: 0.9, box: .init(x: 0.45, y: 0.9, w: 0.1, h: 0.1))
+        #expect(placed([crumb]).isEmpty)
     }
 
     @Test func farAway() {
@@ -82,12 +80,13 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
         #expect(found.map(\.label) == ["person", "table"])
     }
 
-    @Test func cloudNamesTheCoreKnows() {
-        #expect(PathGeometry.coreName("Kitchen & dining room table") == "table")
-        #expect(PathGeometry.coreName("Office chair") == "chair")
-        #expect(PathGeometry.coreName("Street light") == "street light")
-        #expect(PathGeometry.coreName("Woman") == "woman")
-        #expect(PathGeometry.coreName("Lamp") == "lamp") // the core calls it "something"
+    @Test func detectorNames() {
+        #expect(PathGeometry.coreName("diningtable") == "table")
+        #expect(PathGeometry.coreName("motorbike") == "motorcycle")
+        #expect(PathGeometry.coreName("pottedplant") == "potted plant")
+        #expect(PathGeometry.coreName("chair") == "chair")
+        #expect(PathGeometry.isObstacle("person") && PathGeometry.isObstacle("sofa"))
+        #expect(!PathGeometry.isObstacle("bowl") && !PathGeometry.isObstacle("tie"))
     }
 }
 
@@ -129,35 +128,6 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
         #expect(window.over(at: 10))
     }
 
-    @Test func stoppedWalking() {
-        var steps = StepWatch()
-        var stops = 0
-        // Five steps half a second apart, then standing still.
-        for i in 0..<400 {
-            let t = Double(i) / 50
-            let step = t < 2.5 && Int(t * 50) % 25 < 3
-            if steps.sample(at: t, acceleration: step ? 0.3 : 0.02) { stops += 1 }
-        }
-        #expect(stops == 1)
-    }
-
-    @Test func walkingOnIsNotAStop() {
-        var steps = StepWatch()
-        for i in 0..<500 {
-            let t = Double(i) / 50
-            let stopped = steps.sample(at: t, acceleration: Int(t * 50) % 25 < 3 ? 0.3 : 0.02)
-            #expect(!stopped)
-        }
-    }
-
-    @Test func standingStillIsNotAStop() {
-        var steps = StepWatch()
-        for i in 0..<500 {
-            let stopped = steps.sample(at: Double(i) / 50, acceleration: 0.02)
-            #expect(!stopped)
-        }
-    }
-
     @Test func theSameChairKeepsItsNumber() {
         var tracks = PathTracks()
         let first = tracks.number(placed([box("Chair", metres: 5, left: -0.2, right: 0.2)]))
@@ -165,28 +135,14 @@ private func placed(_ objects: [PathObject], pose: PathPose = level) -> [PathHaz
         #expect(second[0].track == first[0].track)
         #expect(second[1].track != first[0].track)
     }
-}
 
-extension ServerTests {
-    private func pathClient() -> ServerClient { ServerClient(config: ServerConfig(host: "server.example", token: "secret-token"), session: Stub.session) }
-
-    @Test func pathObjectsAreRead() async throws {
-        Stub.reply = { _ in (200, #"{"objects":[{"name":"Chair","score":0.96,"box":{"x":0.1,"y":0.2,"w":0.3,"h":0.4}}]}"#) }
-        let objects = try await pathClient().path(jpeg: Data([0xFF, 0xD8]))
-        #expect(objects == [PathObject(name: "Chair", score: 0.96, box: .init(x: 0.1, y: 0.2, w: 0.3, h: 0.4))])
-        #expect(Stub.asked.all.last?.url?.path == "/api/path")
-    }
-
-    @Test func pathServerErrors() async {
-        for code in ["key_not_set", "off", "down", "rate_limited", "unavailable"] {
-            Stub.reply = { _ in (200, #"{"error":"\#(code)"}"#) }
-            await #expect(throws: ServerError.reported(code)) { try await pathClient().path(jpeg: Data([0xFF])) }
-        }
-    }
-
-    @Test func lateReply() async {
-        Stub.reply = { _ in nil } // never answers
-        await #expect(throws: ServerError.unavailable) { try await pathClient().path(jpeg: Data([0xFF]), wait: .milliseconds(200)) }
+    @Test func aMissedFrameDoesNotMakeItNew() {
+        var tracks = PathTracks()
+        let first = tracks.number(placed([box("Chair", metres: 5, left: -0.2, right: 0.2)]), at: 0)
+        _ = tracks.number([], at: 0.2)
+        #expect(tracks.number(placed([box("Chair", metres: 5, left: -0.2, right: 0.2)]), at: 0.4)[0].track == first[0].track)
+        _ = tracks.number([], at: 3)
+        #expect(tracks.number(placed([box("Chair", metres: 5, left: -0.2, right: 0.2)]), at: 3.2)[0].track != first[0].track)
     }
 }
 
@@ -229,6 +185,15 @@ extension ServerTests {
         try await Task.sleep(for: .milliseconds(100))
         #expect(asked.all == ["walk_on", "walk_off"])
         #expect(views.all.last?.screen == "1" && views.all.last?.path == nil)
+    }
+
+    @Test func openedFromTheLandingScreen() async throws {
+        let said = Record<String>(), views = Record<CoreView>(), asked = Record<String>()
+        let engine = try pathEngine(watch: true, said: said, views: views, asked: asked)
+        let words = String(engine.sentence("pathphrase.walk_on", "en").split(separator: "|")[0])
+        await engine.heard(words)
+        #expect(asked.all == ["walk_on"])
+        #expect(views.all.last?.screen == "path")
     }
 
     @Test func buttonWordsAreTheCoresOwn() throws {

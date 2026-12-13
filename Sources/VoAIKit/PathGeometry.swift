@@ -1,11 +1,11 @@
-// Where the objects in one photo stand, for the walking path (obstacle-alerts, phase 1). Cloud Vision names and
+// Where the objects in one camera frame stand, for the walking path (obstacle-alerts). The detector's names and
 // boxes come in; hazards in VoAI-core's `pathFrame` shape come out. One camera has no depth, so distance is
-// worked out from where an object meets the floor and how the phone is tilted (design D5).
+// worked out from where an object meets the floor and how the phone is tilted.
 import Foundation
 
-/// One object Cloud Vision found: its box in fractions of the photo, top left at 0, 0.
-public struct PathObject: Decodable, Equatable, Sendable {
-    public struct Box: Decodable, Equatable, Sendable {
+/// One object the detector found: its box in fractions of the frame, top left at 0, 0.
+public struct PathObject: Equatable, Sendable {
+    public struct Box: Equatable, Sendable {
         public var x, y, w, h: Double
         public init(x: Double, y: Double, w: Double, h: Double) { self.x = x; self.y = y; self.w = w; self.h = h }
     }
@@ -53,17 +53,23 @@ public struct PathPose: Equatable, Sendable {
 public enum PathGeometry {
     public static let holdHeight = 1.3 // metres: the phone at chest height (design D5)
     public static let corridorHalf = 0.5 // the walking corridor is 1 metre wide
-    public static let maxMetres = 10.0 // past this, floor contact from one photo is too rough (D12)
+    public static let maxMetres = 10.0 // past this, floor contact from one camera is too rough
     static let stepAside = 1.0 // how far beside the corridor a free side is looked for
     static let freeWidth = 0.6 // room needed to pass
     static let minScore = 0.5
 
-    /// Boxes Cloud Vision draws around a whole group or a part of something it also names on its own.
-    static let generic: Set<String> = [
-        "furniture", "vehicle", "land vehicle", "wheel", "tire", "car tire", "auto part", "tableware", "kitchen appliance",
-        "clothing", "footwear", "shoe", "top", "pants", "jeans", "shorts", "dress", "jacket", "hat", "handbag", "bag",
-        "luggage & bags", "glasses", "sunglasses", "human face", "person part", "window", "building", "house",
+    /// What the detector can see that a walker can walk into. Small things and things that sit on tables are left out:
+    /// placed by where they "meet the floor", they would be reported metres away from where they are.
+    static let obstacles: Set<String> = [
+        "person", "bicycle", "car", "motorbike", "bus", "truck", "train", "dog", "cat", "horse", "sheep", "cow", "elephant",
+        "bear", "chair", "sofa", "bed", "diningtable", "pottedplant", "bench", "suitcase", "backpack", "fire hydrant",
+        "stop sign", "parking meter", "toilet", "refrigerator",
     ]
+
+    public static func isObstacle(_ name: String) -> Bool { obstacles.contains(name.lowercased()) }
+
+    /// The detector's spellings that the core writes differently.
+    static let aliases = ["diningtable": "table", "motorbike": "motorcycle", "pottedplant": "potted plant"]
 
     /// Names the core knows (obstacles.js in VoAI-core), longest first, so "street light" wins over "light".
     static let known = [
@@ -73,26 +79,26 @@ public enum PathGeometry {
         "taxi", "bus", "truck", "dog", "cat", "cow", "cattle", "tree", "pole", "flowerpot", "houseplant", "suitcase", "wheelchair",
     ].sorted { $0.count > $1.count }
 
-    /// The core's name for a Cloud Vision name: itself if the core knows it, else a known word inside it, else as it is.
+    /// The core's name for one of the detector's.
     public static func coreName(_ name: String) -> String {
         let lower = name.lowercased()
-        if lower == "kitchen & dining room table" { return "table" }
-        if known.contains(lower) { return lower }
-        let words = Set(lower.split(whereSeparator: { !$0.isLetter }).map(String.init))
-        return known.first { !$0.contains(" ") && words.contains($0) } ?? lower
+        return aliases[lower] ?? lower
     }
 
     /// Hazards in the corridor, nearest first. `verticalFOV` is the photo's top-to-bottom view angle in radians and
     /// `aspect` its width over height. Tracks are left at 0 for `PathTracks` to fill in.
     public static func hazards(_ objects: [PathObject], pose: PathPose, verticalFOV: Double, aspect: Double) -> [PathHazard] {
-        let kept = withoutGeneric(objects.filter { $0.score >= minScore })
+        let kept = objects.filter { $0.score >= minScore }
         let focalY = 0.5 / tan(verticalFOV / 2) // in photo heights
         let focalX = focalY / aspect // in photo widths
         struct Placed { let object: PathObject; let metres, left, right: Double }
         let placed: [Placed] = kept.compactMap { object in
             let bottom = object.box.y + object.box.h
-            guard bottom < 0.98 else { return nil } // cut off by the photo's edge: where it meets the floor is not seen
-            let below = pose.pitchDown + atan((bottom - 0.5) / focalY)
+            // Cut off by the photo's bottom edge: a big thing there is so close that its foot is out of view. It is
+            // no farther than the nearest floor the camera can see.
+            let cutOff = bottom >= 0.98
+            guard !cutOff || object.box.h >= 0.25 else { return nil }
+            let below = pose.pitchDown + atan(((cutOff ? 1 : bottom) - 0.5) / focalY)
             guard below > 1.0 * .pi / 180 else { return nil } // at or above the horizon: not standing on the floor in view
             let metres = holdHeight / tan(below)
             guard metres <= maxMetres else { return nil }
@@ -129,49 +135,37 @@ public enum PathGeometry {
         default: return nil
         }
     }
-
-    /// A generic box ("Furniture") is dropped when most of it, or most of a named box, is shared with a named one.
-    static func withoutGeneric(_ objects: [PathObject]) -> [PathObject] {
-        let named = objects.filter { !generic.contains($0.name.lowercased()) }
-        return objects.filter { object in
-            guard generic.contains(object.name.lowercased()) else { return true }
-            return !named.contains { overlap(object.box, $0.box) >= 0.6 }
-        }
-    }
-
-    /// The shared area over the smaller box's area.
-    static func overlap(_ a: PathObject.Box, _ b: PathObject.Box) -> Double {
-        let w = max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x))
-        let h = max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y))
-        let smaller = min(a.w * a.h, b.w * b.h)
-        return smaller > 0 ? w * h / smaller : 0
-    }
 }
 
 /// The same hazard keeps its number from one photo to the next, so the core counts it once (crowded path,
 /// repeat of a stop alert).
 public struct PathTracks: Sendable {
-    private var last: [PathHazard] = []
+    static let memory = 2.0 // seconds a hazard the detector missed keeps its number
+    private var last: [(hazard: PathHazard, at: Double)] = []
     private var next = 1
 
     public init() {}
 
-    public mutating func number(_ hazards: [PathHazard]) -> [PathHazard] {
-        var free = last
+    public mutating func number(_ hazards: [PathHazard], at time: Double = 0) -> [PathHazard] {
+        last.removeAll { time - $0.at > Self.memory }
+        var free = Array(last.indices)
+        let side = { (h: PathHazard) in h.side == "left" ? -1.0 : h.side == "right" ? 1.0 : 0 }
+        var added: [(PathHazard, Double)] = []
         let numbered = hazards.map { hazard -> PathHazard in
             var hazard = hazard
-            let side = { (h: PathHazard) in h.side == "left" ? -1.0 : h.side == "right" ? 1.0 : 0 }
-            if let i = free.indices.filter({ free[$0].label == hazard.label && abs(free[$0].metres - hazard.metres) < 2 && abs(side(free[$0]) - side(hazard)) <= 1 })
-                .min(by: { abs(free[$0].metres - hazard.metres) < abs(free[$1].metres - hazard.metres) }) {
-                hazard.track = free[i].track
-                free.remove(at: i)
+            if let i = free.filter({ last[$0].hazard.label == hazard.label && abs(last[$0].hazard.metres - hazard.metres) < 2 && abs(side(last[$0].hazard) - side(hazard)) <= 1 })
+                .min(by: { abs(last[$0].hazard.metres - hazard.metres) < abs(last[$1].hazard.metres - hazard.metres) }) {
+                hazard.track = last[i].hazard.track
+                last[i] = (hazard, time)
+                free.removeAll { $0 == i }
             } else {
                 hazard.track = next
                 next += 1
+                added.append((hazard, time))
             }
             return hazard
         }
-        last = numbered
+        last += added.map { (hazard: $0.0, at: $0.1) }
         return numbered
     }
 }
@@ -196,34 +190,5 @@ public struct PathWindow: Sendable {
         if age >= 60 { return true }
         guard looked else { return age >= 10 }
         return age >= 2 && time - (lastHazard ?? started) >= 3
-    }
-}
-
-/// Walking, then standing still: at least 4 steps in 4 seconds, then no step for 1.2 seconds (Camera wakes only
-/// when needed). Fed the phone's own acceleration, in g, about 50 times a second.
-public struct StepWatch: Sendable {
-    static let threshold = 0.12 // g above the resting level that counts as a footfall
-    static let minGap = 0.3 // seconds between two steps
-    private var steps: [Double] = []
-    private var rising = false
-    private var peak = 0.0
-
-    public init() {}
-
-    /// True once, at the moment the user stops after walking.
-    public mutating func sample(at time: Double, acceleration: Double) -> Bool {
-        if acceleration > Self.threshold {
-            rising = true
-            peak = max(peak, acceleration)
-        } else if rising {
-            rising = false
-            peak = 0
-            if time - (steps.last ?? -.infinity) >= Self.minGap { steps.append(time) }
-        }
-        steps.removeAll { time - $0 > 6 }
-        guard let last = steps.last, time - last >= 1.2 else { return false }
-        let walked = steps.filter { last - $0 <= 4 }.count >= 4
-        if walked { steps.removeAll() }
-        return walked
     }
 }
