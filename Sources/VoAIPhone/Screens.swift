@@ -23,6 +23,7 @@ public struct VoAIScreen: View {
                 CameraPreview(camera: model.camera)
                     .frame(maxHeight: 280)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .overlay { AimArrow(way: model.aimArrow) }
                     .accessibilityLabel(text("cameraLabel"))
             }
             ScrollView {
@@ -234,3 +235,22 @@ private struct CameraPreview: View {
     var body: some View { Color.secondary.opacity(0.2) }
 }
 #endif
+
+/// The way the medicine should move while aiming, drawn over the camera window (haptics D9). The voice says the
+/// same, so the arrow is hidden from VoiceOver.
+private struct AimArrow: View {
+    let way: String?
+    private static let symbols = ["left": "arrow.left", "right": "arrow.right", "up": "arrow.up", "down": "arrow.down",
+                                  "closer": "arrow.up.left.and.arrow.down.right", "back": "arrow.down.right.and.arrow.up.left"]
+
+    var body: some View {
+        if let way, let symbol = Self.symbols[way] {
+            Image(systemName: symbol)
+                .font(.system(size: 72, weight: .bold))
+                .foregroundStyle(.white)
+                .padding(20)
+                .background(.black.opacity(0.55), in: Circle())
+                .accessibilityHidden(true)
+        }
+    }
+}
